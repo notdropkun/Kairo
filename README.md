@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://github.com/notdropkun/Kairo/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v1.0.0_APK-A5CAFF?style=for-the-badge&labelColor=121622&logo=android&logoColor=A5CAFF" alt="Download v1.0.0 APK" />
+    <img src="https://img.shields.io/badge/Download-v1.0.0_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.0.0 APK" />
   </a>
-  <img src="https://img.shields.io/badge/Android-10%E2%80%9317_(API_29%E2%80%9337)-34A87F?style=for-the-badge&labelColor=121622" alt="Android 10 to 17" />
-  <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-C4A9FF?style=for-the-badge&labelColor=121622&logo=kotlin&logoColor=C4A9FF" alt="Kotlin and Jetpack Compose" />
-  <img src="https://img.shields.io/badge/Database-Room_SQLite_v10-8F9BB3?style=for-the-badge&labelColor=121622" alt="Room SQLite v10" />
+  <img src="https://img.shields.io/badge/Android-10%E2%80%9317_(API_29%E2%80%9337)-34A87F?style=for-the-badge&labelColor=101115" alt="Android 10 to 17" />
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-A5CAFF?style=for-the-badge&labelColor=101115&logo=kotlin&logoColor=A5CAFF" alt="Kotlin and Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Database-Room_SQLite_v10-8F9BB3?style=for-the-badge&labelColor=101115" alt="Room SQLite v10" />
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-F0F2F5?style=for-the-badge&labelColor=121622" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-MIT-F0F2F5?style=for-the-badge&labelColor=101115" alt="MIT License" />
   </a>
 </p>
 
