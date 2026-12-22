@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingVertical="8dp"
+    android:background="@drawable/widget_titanium_glass">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#D0DEF0" android:text="@string/widget_focus_today" android:letterSpacing="0.08" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+        <ImageView android:layout_width="25dp" android:layout_height="25dp" android:src="@drawable/ic_widget_timefold_dots" android:importantForAccessibility="no" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="25sp" android:textColor="#F1F5FB" android:text="@string/widget_label_zero_m" android:id="@+id/tv_today_total" android:maxLines="1" android:textStyle="bold" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#D0DEF0" android:text="@string/widget_zero_sessions" android:id="@+id/tv_today_sessions" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+        </LinearLayout>
+        <ImageView android:id="@+id/btn_widget_focus" android:layout_width="38dp" android:layout_height="38dp" android:padding="8dp"
+            android:background="@drawable/widget_timer_key" android:src="@drawable/ic_ph_timer" android:contentDescription="@string/widget_open_focus" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/widget_subjects" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="1dp" android:background="#46BCD6F4" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#D6E7FF" android:id="@+id/tv_subject_1" android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:paddingEnd="3dp" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" /><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#E4D4FA" android:id="@+id/tv_subject_2" android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:paddingEnd="3dp" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" /><TextView android:layout_width="0dp" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="10sp" android:textColor="#BBF1E1" android:id="@+id/tv_subject_3" android:layout_weight="1" android:maxLines="2" android:ellipsize="end" android:paddingEnd="3dp" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

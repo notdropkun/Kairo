@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dark-mode liquid glass: dim violet lens rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#65D0E1FF"
+                android:centerColor="#40C4A9FF"
+                android:endColor="#25D0E1FF" />
+            <corners android:radius="28dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1.2dp"
+        android:left="1.2dp"
+        android:right="1.2dp"
+        android:top="1.2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#1E080E15"
+                android:centerColor="#28141920"
+                android:endColor="#22C4A9FF" />
+            <corners android:radius="26.8dp" />
+        </shape>
+    </item>
+
+    <!-- Clear Glass Compact Graphite base (#141920F0) -->
+    <item
+        android:bottom="2.4dp"
+        android:left="2.4dp"
+        android:right="2.4dp"
+        android:top="2.4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#E40E1018"
+                android:centerColor="#EA141920"
+                android:endColor="#F0141920" />
+            <corners android:radius="25.6dp" />
+        </shape>
+    </item>
+
+    <!-- Light frost, kept low -->
+    <item
+        android:bottom="2.4dp"
+        android:left="2.4dp"
+        android:right="2.4dp"
+        android:top="2.4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#14FFFFFF"
+                android:centerColor="#07FFFFFF"
+                android:endColor="#02FFFFFF" />
+            <corners android:radius="25.6dp" />
+        </shape>
+    </item>
+
+    <!-- Lens-caught violet bloom -->
+    <item
+        android:bottom="2.4dp"
+        android:left="2.4dp"
+        android:right="2.4dp"
+        android:top="2.4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.86"
+                android:centerY="1.02"
+                android:gradientRadius="190dp"
+                android:startColor="#3D9E7BFF"
+                android:endColor="#009E7BFF" />
+            <corners android:radius="25.6dp" />
+        </shape>
+    </item>
+</layer-list>

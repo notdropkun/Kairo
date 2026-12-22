@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Dark-mode compact glass: dim lens rim -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#65D0E1FF"
+                android:centerColor="#40A4C7FF"
+                android:endColor="#25D0E1FF" />
+            <corners android:radius="23dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="1dp"
+        android:left="1dp"
+        android:right="1dp"
+        android:top="1dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#1E080E15"
+                android:centerColor="#28141920"
+                android:endColor="#22A4C7FF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+
+    <!-- Clear Glass Compact Graphite base -->
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#E4080E15"
+                android:centerColor="#EA141920"
+                android:endColor="#F0141920" />
+            <corners android:radius="21dp" />
+        </shape>
+    </item>
+
+    <!-- Light frost, kept low -->
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#12FFFFFF"
+                android:centerColor="#06FFFFFF"
+                android:endColor="#02FFFFFF" />
+            <corners android:radius="21dp" />
+        </shape>
+    </item>
+
+    <!-- Accent bloom -->
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:centerX="0.92"
+                android:centerY="1.05"
+                android:gradientRadius="130dp"
+                android:startColor="#3D5D8BF4"
+                android:endColor="#005D8BF4" />
+            <corners android:radius="21dp" />
+        </shape>
+    </item>
+</layer-list>

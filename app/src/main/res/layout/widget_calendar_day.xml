@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/cal_day_target"
+    android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+    android:layout_marginHorizontal="1dp" android:layout_marginVertical="1dp">
+    <TextView android:id="@+id/cal_day" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center" android:includeFontPadding="false" android:textSize="11sp" android:importantForAccessibility="no" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+    <FrameLayout android:id="@+id/cal_day_mark" android:layout_width="14dp" android:layout_height="3dp" android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="2dp" android:importantForAccessibility="no" />
+</FrameLayout>
