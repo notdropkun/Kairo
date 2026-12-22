@@ -1,0 +1,1071 @@
+{
+  "title": "Kairos 2.0 — Kai voice assets",
+  "version": 2,
+  "source_file_count": 59,
+  "unique_audio_count": 58,
+  "expected_dialogue_count": 58,
+  "match_method": "Offline PocketSphinx unrestricted recognition, constrained script grammar, timestamp order, and SHA-256 duplicate checks. Not human-listened.",
+  "review_required_count": 4,
+  "license_status": "Not verified; preserve source recordings for review. Confirm applicable permissions before redistribution or app bundling.",
+  "files": [
+    {
+      "file": "audio/onboarding/01_systems_online_and_awakening.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.systems_online",
+        "onboarding.ah_there_we_are"
+      ],
+      "expected_dialogue": "Systems online. Ah, there we are.",
+      "match_status": "review_required",
+      "review_note": "Probable combined first two lines, based on time order and unrestricted recognition of “systems online”; exact second phrase not reliably recognized. Listen to confirm.",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 4.127,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_49_53_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "f3db97fa04820e607a553a51bde35a43d6567be094d0148ca2b9e7dcc3330334",
+      "speech_recognition_constrained": ""
+    },
+    {
+      "file": "audio/onboarding/03_introduce_kai.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.introduce_kai"
+      ],
+      "expected_dialogue": "Hello. I'm Kai, your personal study assistant.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.866,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_50_26_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "b17de993c275d0e660eca27e3849a9ae5543ed98cc0d68cf7dcc33811f3bf0f2",
+      "speech_recognition_constrained": "hello i'm kai your personal study assistant"
+    },
+    {
+      "file": "audio/onboarding/04_tour_begin.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_begin"
+      ],
+      "expected_dialogue": "Allow me to show you around.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.724,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_50_49_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "f5622346d5bc67fac0acc9f8686b0d6dc080df3aae7f0fc3f8b66ee27c84b95b",
+      "speech_recognition_constrained": "allow me to show you around"
+    },
+    {
+      "file": "audio/onboarding/05_tour_focus.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_focus"
+      ],
+      "expected_dialogue": "This is Focus. A little less distraction, a little more progress.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 6.269,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_51_08_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "e8192308d36bc434ab4bc23d73ca5e2b9f8dbe12aa84b72a39e42c4a069b7f80",
+      "speech_recognition_constrained": "this is focus a little less distraction a little more progress"
+    },
+    {
+      "file": "audio/onboarding/06_tour_lecture.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_lecture"
+      ],
+      "expected_dialogue": "Lecture mode keeps track of your videos and saves important moments for later.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 5.068,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_51_41_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "7ccf1ae4bc90b4110d05423a9f5e8f46cea416e4c92eaf8c74f5df52a847c869",
+      "speech_recognition_constrained": "lecture mode keeps track of your videos and saves important moments for later"
+    },
+    {
+      "file": "audio/onboarding/07_tour_exams.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_exams"
+      ],
+      "expected_dialogue": "Here are your exams. Everything you need to prepare, neatly organized.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 4.441,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_52_02_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "6b473c5e2f7e57d55661238c92c940eb957d0b2ee1e0585df72eba2820bc878d",
+      "speech_recognition_constrained": "here are your exams everything you need to prepare neatly organized"
+    },
+    {
+      "file": "audio/onboarding/08_tour_calendar.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_calendar"
+      ],
+      "expected_dialogue": "And this is your calendar. Consider it your academic timeline.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 5.068,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_53_35_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "eb300ebeb7072b085495088b14f26f818903c782af034c98b9ea096d1890581c",
+      "speech_recognition_constrained": "and this is your calendar consider it your academic timeline"
+    },
+    {
+      "file": "audio/onboarding/09_tour_settings.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.tour_settings"
+      ],
+      "expected_dialogue": "You can customize my behavior and your workspace in Settings.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 4.127,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_54_04_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "a9b8883e50dd40c26198751e686e7976245e4ae97908fac31bcf3a1c0b64947f",
+      "speech_recognition_constrained": "you can customize my behavior and your workspace in settings"
+    },
+    {
+      "file": "audio/onboarding/10_setup_ready.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.setup_ready"
+      ],
+      "expected_dialogue": "Excellent. Everything is ready.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.508,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_54_30_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "e4a88eae78f61f951438aaa71775d4a187ee17dcc94cd928a8f31929d0eec350",
+      "speech_recognition_constrained": "excellent everything is ready"
+    },
+    {
+      "file": "audio/onboarding/11_welcome_to_kairos.mp3",
+      "category": "onboarding",
+      "dialogue_ids": [
+        "onboarding.welcome_to_kairos"
+      ],
+      "expected_dialogue": "Welcome to Kairos.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.038,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Onboarding & awakening.zip",
+      "source_path": "Onboarding & awakening/ElevenLabs_2026-12-13T16_55_38_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "56e48be7b3fa5fc2c18305ed8161ced685b89984b5c6e537fe4261cb429eec6d",
+      "speech_recognition_constrained": "welcome to kairos"
+    },
+    {
+      "file": "audio/onboarding/11_welcome_to_kairo.mp3",
+      "category": "onboarding",
+      "dialogue_ids": ["onboarding.welcome_to_kairo"],
+      "expected_dialogue": "Welcome to Kairo.",
+      "match_status": "user_supplied",
+      "review_note": "Home stop in the guided tour. Supersedes the earlier Kairos welcome in the runtime catalog.",
+      "voice_label": "Kai",
+      "duration_seconds": 1.489,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Kairo_Titanium_Sapphire_Update.zip",
+      "source_path": "app/src/main/assets/voice/audio/onboarding/11_welcome_to_kairo.mp3",
+      "sha256": "f5d7e132608dfae150d57173019c4d814cb715c017e3359fc2a5567dd6f38aee",
+      "speech_recognition_constrained": ""
+    },
+    {
+      "file": "audio/onboarding/12_tour_chronograph.mp3",
+      "category": "onboarding",
+      "dialogue_ids": ["onboarding.tour_chronograph"],
+      "expected_dialogue": "And this is Chronograph. Your study sessions and saved lecture moments, all connected in one timeline.",
+      "match_status": "user_supplied",
+      "review_note": "Chronograph stop in the guided tour.",
+      "voice_label": "Kai",
+      "duration_seconds": 6.687,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Kairo_Titanium_Sapphire_Update.zip",
+      "source_path": "app/src/main/assets/voice/audio/onboarding/12_tour_chronograph.mp3",
+      "sha256": "f22ac224429285532ad4fc14e230da9fb338e1d2a70209059730f40658ceb304",
+      "speech_recognition_constrained": ""
+    },
+    {
+      "file": "audio/calm/01_ready_when_you_are.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.ready_when_you_are"
+      ],
+      "expected_dialogue": "Ready when you are.",
+      "match_status": "review_required",
+      "review_note": "Unrestricted recognition recovered “ready when you are” with possible leading sounds; constrained recognition disagreed. Listen for unintended words or artifacts.",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.004,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_56_51_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "092cd178ebbc11d247d36bbc64fb1f493647cba5b0c1355425d27175349aa65e",
+      "speech_recognition_constrained": "everything is in order"
+    },
+    {
+      "file": "audio/calm/02_welcome_back_take01.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.welcome_back"
+      ],
+      "expected_dialogue": "Welcome back.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "Distinct recorded take; no preferred take selected.",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.489,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_57_14_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "2966fe17c41abc4ab124adc9aa61be1ddae7440b6f661619da99eba34851483b",
+      "speech_recognition_constrained": "welcome back"
+    },
+    {
+      "file": "audio/calm/02_welcome_back_take02.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.welcome_back"
+      ],
+      "expected_dialogue": "Welcome back.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "Distinct recorded take; no preferred take selected.",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.071,
+      "take": 2,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_57_24_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "3e3b08c47c925b5d436d276124cdeff5a04f38bb0f015e92d421d282e5ab541f",
+      "speech_recognition_constrained": "welcome back"
+    },
+    {
+      "file": "audio/calm/03_focus_started.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.focus_started"
+      ],
+      "expected_dialogue": "Focus initiated.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.567,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_58_04_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "ff3261e4cf8f097e8a1504102a03b9cb6e8ee54dd12d7b85f55b49fae4a60bae",
+      "speech_recognition_constrained": "focus initiated"
+    },
+    {
+      "file": "audio/calm/04_session_paused.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.session_paused"
+      ],
+      "expected_dialogue": "Session paused.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.489,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_58_15_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "3fd7070a19137253e2e1cf0f09aef9386a94e612a08e02c25d4b261075ac34e2",
+      "speech_recognition_constrained": "session paused"
+    },
+    {
+      "file": "audio/calm/05_session_resuming.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.session_resuming"
+      ],
+      "expected_dialogue": "Resuming your session.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.411,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_58_31_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "2fecdb8a37d042bc17a6e27188452a6f130b695feebf863264d6b1a58a9f1375",
+      "speech_recognition_constrained": "resuming your session"
+    },
+    {
+      "file": "audio/calm/06_focus_completed.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.focus_completed"
+      ],
+      "expected_dialogue": "Excellent work. Progress recorded.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.318,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_58_50_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "c2f14c7f0448eb264ec3001c8daea41531008386ce155113cd08216849beb693",
+      "speech_recognition_constrained": "excellent work progress recorded"
+    },
+    {
+      "file": "audio/calm/07_lecture_tracking.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.lecture_tracking"
+      ],
+      "expected_dialogue": "Lecture tracking is active.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.194,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_59_08_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "669c5e4e9e8bcb0e7dac061489143e3f03276b9b7592c9286e2f510dd7c907be",
+      "speech_recognition_constrained": "lecture tracking is active"
+    },
+    {
+      "file": "audio/calm/08_timestamp_saved.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.timestamp_saved"
+      ],
+      "expected_dialogue": "Timestamp saved.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.567,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_59_24_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "964dcf59f0cf89d7cec6cfb4b882f8e1370697ba635e23c85b0bfdf95154f992",
+      "speech_recognition_constrained": "timestamp saved"
+    },
+    {
+      "file": "audio/calm/09_solving_mode.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.solving_mode"
+      ],
+      "expected_dialogue": "Take your time. Resume whenever you're ready.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.474,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T16_59_52_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "8f1eef63790f70454b84e6448800eeaf46e48f59bfac6fbe63ae526e507a28d9",
+      "speech_recognition_constrained": "take your time resume whenever you're ready"
+    },
+    {
+      "file": "audio/calm/10_exam_reminder.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.exam_reminder"
+      ],
+      "expected_dialogue": "Your next exam is approaching.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.429,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_00_29_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "2afe8386661b417427f2eee2cbe93b7b06de27aa4f5a0746ebc4d514c211f8ec",
+      "speech_recognition_constrained": "your next exam is approaching"
+    },
+    {
+      "file": "audio/calm/11_records_updated.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.records_updated"
+      ],
+      "expected_dialogue": "Your study records are up to date.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.508,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_00_48_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "a579d73042701266a2b1ca34d776bc8a08871971f365c46d3048bb31c186e3e0",
+      "speech_recognition_constrained": "your study records are up to date"
+    },
+    {
+      "file": "audio/calm/12_recoverable_error.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.recoverable_error"
+      ],
+      "expected_dialogue": "A minor technical inconvenience. Shall we try again?",
+      "match_status": "review_required",
+      "review_note": "Unrestricted recognition recovered the intended technical-inconvenience phrase but reported unexpected leading sounds; constrained recognition disagreed. Listen before use.",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 4.911,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_01_15_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "e26800f06c471dc4a063f199374091c227206169f2d414d91f18bcf438ea113d",
+      "speech_recognition_constrained": "focus initiated"
+    },
+    {
+      "file": "audio/calm/13_everything_in_order.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.everything_in_order"
+      ],
+      "expected_dialogue": "Everything is in order.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.489,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_01_28_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "fa99190222e0a0e120dad941108cffe1c49ece3445cb88ba8c247dff5dda42cf",
+      "speech_recognition_constrained": "everything is in order"
+    },
+    {
+      "file": "audio/calm/14_rest_reminder.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.rest_reminder"
+      ],
+      "expected_dialogue": "Rest is important, too.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.082,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_01_46_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "962a001d9705ea67be55c9832f73552fb29cf8ad09be64566b9a27de7cee7080",
+      "speech_recognition_constrained": "rest is important too"
+    },
+    {
+      "file": "audio/calm/15_goodbye.mp3",
+      "category": "calm",
+      "dialogue_ids": [
+        "calm.goodbye"
+      ],
+      "expected_dialogue": "See you next time.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.071,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Calm mode.zip",
+      "source_path": "Calm mode/ElevenLabs_2026-12-13T17_02_01_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "05a4f03781e4d9d0eb46b50fb113366dc0767f3846d3e06b7a81319c92ab84bc",
+      "speech_recognition_constrained": "see you next time"
+    },
+    {
+      "file": "audio/chill/01_welcome_back.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.welcome_back"
+      ],
+      "expected_dialogue": "Ah, you're back.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.489,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_02_47_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "72368538dd483620de30572b24ca7a49ca8d8d24c2ea693bb3c9cb4229419afe",
+      "speech_recognition_constrained": "ah you're back"
+    },
+    {
+      "file": "audio/chill/02_start_day.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.start_day"
+      ],
+      "expected_dialogue": "Shall we get something done today?",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.567,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_02_57_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "e340b2b5211a509b21e4d9a28d59b3a1c580a460cb97a8fc906329522cc51297",
+      "speech_recognition_constrained": "shall we get something done today"
+    },
+    {
+      "file": "audio/chill/03_focus_started.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.focus_started"
+      ],
+      "expected_dialogue": "Focus mode online. Side quests can wait.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 3.866,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_03_19_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "4ff8cb1d78f3478e6594ca48bee4100e1040a2b014c440950bfb6bef29fcaa57",
+      "speech_recognition_constrained": "focus mode online side quests can wait"
+    },
+    {
+      "file": "audio/chill/04_distractions_dismissed.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.distractions_dismissed"
+      ],
+      "expected_dialogue": "Distractions dismissed.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 2.769,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_03_40_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "e4bc621f9045fffa9ac1d7c2fa4f55fd71171a9a8285e8f679cd6cf66a3ce940",
+      "speech_recognition_constrained": "distractions dismissed"
+    },
+    {
+      "file": "audio/chill/05_session_resuming.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.session_resuming"
+      ],
+      "expected_dialogue": "And we're back.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - Natural Conversations",
+      "duration_seconds": 1.071,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_03_53_Mike Mills - Natural Conversations_pvc_s50_sim75_v4.mp3",
+      "sha256": "3c2af1f87559b04c136f85e68f44c1b602c982e05af7eaf6ece46a55e0020ad8",
+      "speech_recognition_constrained": "and we're back"
+    },
+    {
+      "file": "audio/chill/06_focus_completed.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.focus_completed"
+      ],
+      "expected_dialogue": "Mission accomplished. Nicely done.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 2.691,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_05_06_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "755e464a515b7f23039c8747ba0690bbd8007607bf686e345193208d046bf8ea",
+      "speech_recognition_constrained": "mission accomplished nicely done"
+    },
+    {
+      "file": "audio/chill/07_lecture_tracking.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.lecture_tracking"
+      ],
+      "expected_dialogue": "I'll handle the timestamps. You handle the physics.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 3.082,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_05_15_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "610dbb7ad5f8da888d89d45845a777287345003527b659ebc31fb1afe314d178",
+      "speech_recognition_constrained": "i'll handle the timestamps you handle the physics"
+    },
+    {
+      "file": "audio/chill/08_timestamp_saved.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.timestamp_saved"
+      ],
+      "expected_dialogue": "Another important moment saved.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 2.351,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_05_28_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "1ad14db75d543570eebaaa20b880662b89df4d0c8a04d92891ab300d9f9ded4d",
+      "speech_recognition_constrained": "another important moment saved"
+    },
+    {
+      "file": "audio/chill/09_solving_mode.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.solving_mode"
+      ],
+      "expected_dialogue": "Ah, a worthy opponent. Take your time.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 3.396,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_05_37_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "1e787226c41991e7848729a7b143ad1b8700db30c7bc51c26a964e50d4649820",
+      "speech_recognition_constrained": "ah a worthy opponent take your time"
+    },
+    {
+      "file": "audio/chill/10_exam_reminder.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.exam_reminder"
+      ],
+      "expected_dialogue": "A new exam approaches. Rather dramatic, isn't it?",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 3.971,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_05_48_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "c8183e485533c1517af5ca8d0f2a3f38af59b9327a27c960eb05817424965f91",
+      "speech_recognition_constrained": "a new exam approaches rather dramatic isn't it"
+    },
+    {
+      "file": "audio/chill/11_recoverable_error.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.recoverable_error"
+      ],
+      "expected_dialogue": "Well, that wasn't supposed to happen.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 3.474,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_06_03_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "4140fa4d38fec235ce86e7d011f3904e5dedc5109ccee36330c0dd24ec849f66",
+      "speech_recognition_constrained": "well that wasn't supposed to happen"
+    },
+    {
+      "file": "audio/chill/12_minor_malfunction.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.minor_malfunction"
+      ],
+      "expected_dialogue": "A minor malfunction. How embarrassing.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 3.239,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_06_22_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "8d0e3d85cd59abeb06617b6f65972fa06d7191cced8915dcb4ad1f08acf7a0f9",
+      "speech_recognition_constrained": "a minor malfunction how embarrassing"
+    },
+    {
+      "file": "audio/chill/13_productivity.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.productivity"
+      ],
+      "expected_dialogue": "Productivity looks good on this system.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 2.351,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_06_35_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "98f6136bf52ae5212719e818848a6cc6bf1e8f45d5d6227f76e011ef41620db6",
+      "speech_recognition_constrained": "productivity looks good on this system"
+    },
+    {
+      "file": "audio/chill/14_rest_reminder.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.rest_reminder"
+      ],
+      "expected_dialogue": "Even efficient systems need downtime.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 2.586,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_06_46_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "3a4b09b5edf87e09053f836beefe3e4a77c8de510b496b50a1d440961c357b97",
+      "speech_recognition_constrained": "even efficient systems need downtime"
+    },
+    {
+      "file": "audio/chill/15_goodbye.mp3",
+      "category": "chill",
+      "dialogue_ids": [
+        "chill.goodbye"
+      ],
+      "expected_dialogue": "Until our next mission.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.646,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Chill mode.zip",
+      "source_path": "Chill mode/ElevenLabs_2026-12-13T17_06_55_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "54a9aae7b47f6de8d944e64cbd795f2d5562e13ad056a1b085dd109335842c6a",
+      "speech_recognition_constrained": "until our next mission"
+    },
+    {
+      "file": "audio/reactions/01_hmm.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.hmm"
+      ],
+      "expected_dialogue": "Hmm?",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.306,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_07_41_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "08f07c7de0db44cc4ae9366eb0a6d6b54b8c54104d37169e7d776d1e1658f54e",
+      "speech_recognition_constrained": "hmm"
+    },
+    {
+      "file": "audio/reactions/02_oh.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.oh"
+      ],
+      "expected_dialogue": "Oh!",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.914,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_07_53_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "aed65a516a29ec8e346da5929d181a2481caeb91ab67dde42508e604902ef32f",
+      "speech_recognition_constrained": "oh"
+    },
+    {
+      "file": "audio/reactions/03_interesting.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.interesting"
+      ],
+      "expected_dialogue": "Interesting.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.071,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_08_10_Mike Mills - eLearning & Training_s50_sim75_v4.mp3",
+      "sha256": "9724a874832d0ab8b660acac17abf80b6332c81b0bbb4620f538e4813f8afa87",
+      "speech_recognition_constrained": "interesting"
+    },
+    {
+      "file": "audio/reactions/04_indeed.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.indeed"
+      ],
+      "expected_dialogue": "Indeed.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.836,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_08_31_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "017bff32c0dabf85e962e5a8c59de4aa9a98f67a0c801404aca6b29d19af6e04",
+      "speech_recognition_constrained": "indeed"
+    },
+    {
+      "file": "audio/reactions/05_processing.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.processing"
+      ],
+      "expected_dialogue": "Processing.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.993,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_08_45_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "74bfdbbfe41c36753ff1ac6a790f7e2d92b0053dc2f968fdda1b8fa409bfad45",
+      "speech_recognition_constrained": "processing"
+    },
+    {
+      "file": "audio/reactions/06_curious.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.curious"
+      ],
+      "expected_dialogue": "Curious.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.993,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_08_55_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "c18b050d9344b7bf1971cbba375fc6a64385acd29a1de675da90a550d2452f73",
+      "speech_recognition_constrained": "curious"
+    },
+    {
+      "file": "audio/reactions/07_very_well_take01.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.very_well"
+      ],
+      "expected_dialogue": "Very well.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.914,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_05_Mike Mills - eLearning & Training_pvc_s50_sim75_v4 (1).mp3",
+      "sha256": "ef4c6ae9643ef88e904bc66c128f55c9e312bc04ca55daab10da817bf9f57682",
+      "speech_recognition_constrained": "very well"
+    },
+    {
+      "file": "audio/reactions/07_very_well_duplicate.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.very_well"
+      ],
+      "expected_dialogue": "Very well.",
+      "match_status": "exact_duplicate",
+      "review_note": "Byte-identical copy of audio/reactions/07_very_well_take01.mp3. Preserved; exclude from randomized playback.",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.914,
+      "take": 2,
+      "duplicate_of": "audio/reactions/07_very_well_take01.mp3",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_05_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "ef4c6ae9643ef88e904bc66c128f55c9e312bc04ca55daab10da817bf9f57682",
+      "speech_recognition_constrained": "very well"
+    },
+    {
+      "file": "audio/reactions/08_precisely.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.precisely"
+      ],
+      "expected_dialogue": "Precisely.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.071,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_19_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "1fe3618f0949d444b674de5d9425b4cd6f8e40507c9f3e84afebc263498bc18b",
+      "speech_recognition_constrained": "precisely"
+    },
+    {
+      "file": "audio/reactions/09_impressive.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.impressive"
+      ],
+      "expected_dialogue": "Impressive.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.071,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_29_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "04881c65219040743df4733f9f8abc7969989e059502337ef50f89c8fa222cf5",
+      "speech_recognition_constrained": "impressive"
+    },
+    {
+      "file": "audio/reactions/10_excellent.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.excellent"
+      ],
+      "expected_dialogue": "Excellent.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.914,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_37_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "4608ac34a441b1e5517dc9bd5773feb3d48596156b9cd0d0d8336e4eee04389f",
+      "speech_recognition_constrained": "excellent"
+    },
+    {
+      "file": "audio/reactions/11_naturally.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.naturally"
+      ],
+      "expected_dialogue": "Naturally.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 0.993,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_09_48_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "cde7fca0a89e3f3ec79ed7b887135bc0328ef533c921541809b9bdfc21ff39b6",
+      "speech_recognition_constrained": "naturally"
+    },
+    {
+      "file": "audio/reactions/12_oh_hello_there.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.oh_hello_there"
+      ],
+      "expected_dialogue": "Oh, hello there.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.724,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_10_02_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "f2d4d961eeabb59d7a65bb80e160c2ae85295b9a090e6f55ac9da819b1afad54",
+      "speech_recognition_constrained": "oh hello there"
+    },
+    {
+      "file": "audio/reactions/13_aha.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.aha"
+      ],
+      "expected_dialogue": "Aha!",
+      "match_status": "review_required",
+      "review_note": "Short exclamation unclear to speech recognizer; assigned “Aha!” by script order only. Listen to confirm.",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.149,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_10_16_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "155c16ac755c9101a99cad87b527ec16fece9dd5344200801a1e81ec86d4de26",
+      "speech_recognition_constrained": "hmm"
+    },
+    {
+      "file": "audio/reactions/14_quite_remarkable.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.quite_remarkable"
+      ],
+      "expected_dialogue": "Quite remarkable.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.802,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_10_29_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "9513fe03a8e9dcbde6de59e05e0f49f2332d2e9e45abbbebeb991c54cc131748",
+      "speech_recognition_constrained": "quite remarkable"
+    },
+    {
+      "file": "audio/reactions/15_at_your_service.mp3",
+      "category": "reactions",
+      "dialogue_ids": [
+        "reactions.at_your_service"
+      ],
+      "expected_dialogue": "At your service.",
+      "match_status": "matched_by_recognition_and_order",
+      "review_note": "",
+      "voice_label": "Mike Mills - eLearning & Training",
+      "duration_seconds": 1.567,
+      "take": 1,
+      "duplicate_of": "",
+      "source_archive": "Mascot reactions.zip",
+      "source_path": "Mascot reactions/ElevenLabs_2026-12-13T17_10_43_Mike Mills - eLearning & Training_pvc_s50_sim75_v4.mp3",
+      "sha256": "84b28b1a16c2754de7b082de53e25345ebda77641b6a59016ef3a301accd0e95",
+      "speech_recognition_constrained": "at your service"
+    }
+  ]
+}

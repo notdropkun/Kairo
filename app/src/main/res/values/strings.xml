@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kairo</string>
+    <string name="media_listener_label">Kairo Lecture Capture</string>
+    <string name="widget_focus_stats_desc">Today\'s study duration, sessions and subject totals</string>
+    <string name="widget_calendar_desc">Interactive liquid-glass month calendar synced with exams and Google Calendar</string>
+    <string name="widget_quick_normal_desc">Focus on the left and Lecture Pill on the right</string>
+    <string name="widget_label_focus_header">CHRONOGRAPH</string>
+    <string name="widget_label_today">Today</string>
+    <string name="widget_label_this_hour">THIS HOUR</string>
+    <string name="widget_label_today_goal">of 3h goal</string>
+    <string name="widget_label_start">START</string>
+    <string name="widget_label_open">OPEN</string>
+    <string name="widget_label_zero_m">0m</string>
+    <string name="widget_label_zero_goal" formatted="false">0% Goal</string>
+    <string name="widget_label_hourly_default">Tap to open Focus Chronograph</string>
+    <string name="widget_label_cal_month">December</string>
+    <string name="widget_label_cal_footer">No upcoming exam scheduled</string>
+    <string name="widget_label_normal_title">FOCUS</string>
+    <string name="widget_label_yt_title">LECTURE</string>
+    <string name="cd_goal_ring">Daily goal progress ring</string>
+    <string name="cd_week_sparkline">7-day focus trend line</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_add_event">Add calendar event</string>
+    <string name="cd_calendar_grid">Monthly calendar grid</string>
+    <string name="cd_start_focus">Start normal focus</string>
+    <string name="cd_start_yt">Start Lecture Pill</string>
+    <string name="cd_gloss_sheen">Glass reflection sheen</string>
+    <string name="widget_focus_today">FOCUS TODAY</string>
+    <string name="widget_zero_sessions">0 sessions</string>
+    <plurals name="widget_focus_sessions">
+        <item quantity="one">%d session</item>
+        <item quantity="other">%d sessions</item>
+    </plurals>
+    <string name="widget_open_focus">Open timer</string>
+    <string name="widget_launch_lecture">Launch pill</string>
+    <string name="widget_weekday_0">M</string>
+    <string name="widget_weekday_1">T</string>
+    <string name="widget_weekday_2">W</string>
+    <string name="widget_weekday_3">T</string>
+    <string name="widget_weekday_4">F</string>
+    <string name="widget_weekday_5">S</string>
+    <string name="widget_weekday_6">S</string>
+</resources>

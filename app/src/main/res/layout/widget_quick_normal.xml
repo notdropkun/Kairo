@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_normal_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:layoutDirection="ltr" android:orientation="horizontal">
+    <LinearLayout android:id="@+id/col_quick_focus" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+        android:paddingBottom="4dp" android:background="@drawable/widget_command_glass">
+        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_ph_timer" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="9sp" android:textColor="#F1F5FB" android:text="@string/widget_label_normal_title" android:textStyle="bold" android:maxLines="1" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="8sp" android:textColor="#D0DEF0" android:text="@string/widget_open_focus" android:id="@+id/tv_quick_focus_state" android:maxLines="1" android:ellipsize="end" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+    </LinearLayout>
+    <FrameLayout android:layout_width="6dp" android:layout_height="match_parent" />
+    <LinearLayout android:id="@+id/col_quick_yt" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+        android:paddingBottom="4dp" android:background="@drawable/widget_command_glass">
+        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_widget_youtube_play" android:importantForAccessibility="no" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="9sp" android:textColor="#F1F5FB" android:text="@string/widget_label_yt_title" android:textStyle="bold" android:maxLines="1" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:includeFontPadding="false" android:textSize="8sp" android:textColor="#D0DEF0" android:text="@string/widget_launch_lecture" android:id="@+id/tv_quick_yt_state" android:maxLines="1" android:ellipsize="end" android:shadowColor="#DF03080F" android:shadowRadius="3" android:shadowDy="1" />
+    </LinearLayout>
+</LinearLayout>

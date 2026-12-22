@@ -1,0 +1,17 @@
+.gradle/
+.kotlin/
+**/build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+keystore.properties
+release/
+.idea/
+*.iml
+*.rar
+build_*.log
+AGENTS.md
+.freebuff/

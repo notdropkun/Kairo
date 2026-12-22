@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest an offline-first improvement or syllabus refinement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What study problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior (respecting offline-first rules)
+    validations:
+      required: true

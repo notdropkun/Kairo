@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 380" width="1280" height="380" fill="none">
+  <defs>
+    <radialGradient id="glowLeft" cx="22%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#A5CAFF" stop-opacity="0.18"/>
+      <stop offset="55%" stop-color="#C4A9FF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0B0D14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="78%" cy="54%" r="42%">
+      <stop offset="0%" stop-color="#C4A9FF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0B0D14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A5CAFF"/>
+      <stop offset="100%" stop-color="#C4A9FF"/>
+    </linearGradient>
+    <linearGradient id="cardStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A5CAFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#232B3E" stop-opacity="0.9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base Dark Navy Canvas -->
+  <rect width="1280" height="380" rx="24" fill="#0B0D14"/>
+  <rect width="1280" height="380" rx="24" fill="url(#glowLeft)"/>
+  <rect width="1280" height="380" rx="24" fill="url(#glowRight)"/>
+  <rect x="1" y="1" width="1278" height="378" rx="23" stroke="#232B3E" stroke-width="1"/>
+
+  <!-- Brand Lockup Left -->
+  <g transform="translate(72, 92)">
+    <!-- Timefold Mark -->
+    <rect x="0" y="2" width="52" height="52" rx="14" fill="#121622" stroke="url(#cardStroke)" stroke-width="1.2"/>
+    <path d="M16 16H36L20 28L36 40H16L26 28L16 16Z" fill="url(#accentGrad)"/>
+
+    <text x="72" y="40" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="44" font-weight="700" letter-spacing="-1.2" fill="#F0F2F5">kairo</text>
+    <circle cx="187" cy="36" r="5" fill="#A5CAFF"/>
+
+    <text x="2" y="90" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="19" font-weight="400" fill="#A6B1C8">Offline-first Android study workspace.</text>
+    <text x="2" y="118" font-family="Inter, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="17" font-weight="400" fill="#7D88A1">Zero cloud. Zero accounts. Built for deep focus.</text>
+
+    <!-- Subtle Spec Pills -->
+    <g transform="translate(2, 148)">
+      <rect x="0" y="0" width="112" height="30" rx="15" fill="#121622" stroke="#232B3E"/>
+      <circle cx="16" cy="15" r="4" fill="#34A87F"/>
+      <text x="28" y="20" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#D5DCE8">100% Offline</text>
+
+      <rect x="122" y="0" width="128" height="30" rx="15" fill="#121622" stroke="#232B3E"/>
+      <circle cx="138" cy="15" r="4" fill="#A5CAFF"/>
+      <text x="150" y="20" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#D5DCE8">Android 10–17</text>
+
+      <rect x="260" y="0" width="122" height="30" rx="15" fill="#121622" stroke="#232B3E"/>
+      <circle cx="276" cy="15" r="4" fill="#C4A9FF"/>
+      <text x="288" y="20" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#D5DCE8">Midnight-Safe</text>
+    </g>
+  </g>
+
+  <!-- Right Flow Diagram: Capture -> Local Core -> Study Surfaces -->
+  <g transform="translate(590, 68)">
+    <rect x="0" y="0" width="618" height="244" rx="20" fill="#101420" stroke="#232B3E" stroke-width="1"/>
+    <text x="24" y="34" font-family="'Space Mono', monospace" font-size="11" font-weight="700" letter-spacing="1.4" fill="#7D88A1">LOCAL DATA PATH</text>
+
+    <!-- Node 1: Focus & Media -->
+    <g transform="translate(24, 58)">
+      <rect width="166" height="156" rx="14" fill="#141928" stroke="url(#cardStroke)"/>
+      <circle cx="30" cy="34" r="14" fill="#A5CAFF" fill-opacity="0.14"/>
+      <circle cx="30" cy="34" r="6" stroke="#A5CAFF" stroke-width="2.2"/>
+      <text x="16" y="76" font-family="Inter, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#F0F2F5">Focus &amp; Pill</text>
+      <text x="16" y="98" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">Rotary 0–180m</text>
+      <text x="16" y="116" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">MediaSession</text>
+      <text x="16" y="138" font-family="'Space Mono', monospace" font-size="10" fill="#A5CAFF">Local Service</text>
+    </g>
+
+    <!-- Connector 1 -> 2 -->
+    <path d="M196 136H222" stroke="#A5CAFF" stroke-width="2" stroke-linecap="round"/>
+    <polygon points="222,131 230,136 222,141" fill="#A5CAFF"/>
+
+    <!-- Node 2: Room + DataStore -->
+    <g transform="translate(232, 58)">
+      <rect width="164" height="156" rx="14" fill="#141928" stroke="url(#cardStroke)"/>
+      <rect x="16" y="20" width="28" height="28" rx="8" fill="#C4A9FF" fill-opacity="0.14"/>
+      <rect x="23" y="27" width="14" height="14" rx="3" stroke="#C4A9FF" stroke-width="2"/>
+      <text x="16" y="76" font-family="Inter, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#F0F2F5">Local Store</text>
+      <text x="16" y="98" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">Room SQLite v10</text>
+      <text x="16" y="116" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">SAF Full Backup</text>
+      <text x="16" y="138" font-family="'Space Mono', monospace" font-size="10" fill="#C4A9FF">4 AM Cutoff</text>
+    </g>
+
+    <!-- Connector 2 -> 3 -->
+    <path d="M402 136H428" stroke="#C4A9FF" stroke-width="2" stroke-linecap="round"/>
+    <polygon points="428,131 436,136 428,141" fill="#C4A9FF"/>
+
+    <!-- Node 3: Plan & Widgets -->
+    <g transform="translate(438, 58)">
+      <rect width="156" height="156" rx="14" fill="#141928" stroke="url(#cardStroke)"/>
+      <rect x="16" y="20" width="28" height="28" rx="8" fill="#34A87F" fill-opacity="0.16"/>
+      <path d="M23 34L28 39L37 29" stroke="#34A87F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="16" y="76" font-family="Inter, 'Segoe UI', sans-serif" font-size="15" font-weight="600" fill="#F0F2F5">Academic Hub</text>
+      <text x="16" y="98" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">Adaptive Plan</text>
+      <text x="16" y="116" font-family="Inter, 'Segoe UI', sans-serif" font-size="12" fill="#8F9BB3">Calendar Sync</text>
+      <text x="16" y="138" font-family="'Space Mono', monospace" font-size="10" fill="#34A87F">4 Widgets</text>
+    </g>
+  </g>
+</svg>
