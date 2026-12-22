@@ -180,7 +180,7 @@ certutil -hashfile Kairo-v1.0.0.apk SHA256
 ## Project structure
 
 ```text
-Kairos/
+Kairo/
 ├── .github/                  # Workflows (CI, CodeQL, signed releases), Dependabot, issue templates
 ├── app/
 │   ├── schemas/              # Exported Room database schemas (v1–v10)
