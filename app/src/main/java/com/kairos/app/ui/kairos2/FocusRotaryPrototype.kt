@@ -576,7 +576,7 @@ fun FocusRotaryChronograph(
                 val center = Offset(size.width * 0.5f, size.height * 0.5f)
                 val ringR = 118.dp.toPx()
                 val ticks = (0..60).map { i ->
-                    val rad = Math.toRadians((FocusRotaryMath.ARC_START_DEG + i * 4.5).toDouble())
+                    val rad = Math.toRadians(FocusRotaryMath.ARC_START_DEG + i * 4.5)
                     val inner = ringR - if (i % 10 == 0) 22.dp.toPx() else 16.dp.toPx()
                     val outer = ringR - 11.dp.toPx()
                     Offset(center.x + (cos(rad) * inner).toFloat(), center.y + (sin(rad) * inner).toFloat()) to

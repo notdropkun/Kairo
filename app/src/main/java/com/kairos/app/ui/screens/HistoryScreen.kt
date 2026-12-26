@@ -345,7 +345,8 @@ fun HistoryScreen(
         } else {
             itemsIndexed(
                 items = daySessions,
-                key = { _, row -> row.node.id }
+                key = { _, row -> row.node.id },
+                contentType = { _, _ -> "session_row" }
             ) { _, row ->
                 val isExpanded = row.node.id in expandedSessionIds
                 ChronographSessionAccordionRow(

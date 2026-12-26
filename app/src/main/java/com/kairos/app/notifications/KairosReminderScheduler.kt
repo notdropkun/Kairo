@@ -32,6 +32,7 @@ import java.time.ZonedDateTime
 
 object KairosReminderScheduler {
 
+    const val ACTION_DAILY_CHECK = "com.kairos.app.action.DAILY_CHECK"
     const val CHANNEL_REMINDERS = "kairos_exam_reminders"
     const val CHANNEL_INACTIVITY = "kairos_inactivity_gentle"
     private const val CHANNEL_REVISION = "kairos_revision_reminders"
@@ -86,7 +87,7 @@ object KairosReminderScheduler {
         val pi = PendingIntent.getBroadcast(
             appContext,
             REQ_DAILY_ALARM,
-            Intent(appContext, KairosReminderReceiver::class.java),
+            Intent(appContext, KairosReminderReceiver::class.java).setAction(ACTION_DAILY_CHECK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -149,14 +150,17 @@ object KairosReminderScheduler {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                             putExtra(KairosWidgetUpdater.EXTRA_WIDGET_ACTION, KairosWidgetUpdater.ACTION_OPEN_CALENDAR)
                         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                    nm.notify(NOTIF_ID_REVISION, NotificationCompat.Builder(appContext, CHANNEL_REVISION)
-                        .setSmallIcon(R.drawable.ic_kairos_notif)
-                        .setContentTitle(if (due.size == 1) "One chapter to revise" else "${due.size} chapters to revise")
-                        .setContentText(due.take(3).joinToString(", ") { it.topicTitle })
-                        .setContentIntent(openCalendar)
-                        .setAutoCancel(true)
-                        .build())
-                    ledger.edit().putString(KEY_LAST_REVISION_DAY, logicalToday.toString()).apply()
+                    runCatching {
+                        nm.notify(NOTIF_ID_REVISION, NotificationCompat.Builder(appContext, CHANNEL_REVISION)
+                            .setSmallIcon(R.drawable.ic_kairos_notif)
+                            .setContentTitle(if (due.size == 1) "One chapter to revise" else "${due.size} chapters to revise")
+                            .setContentText(due.take(3).joinToString(", ") { it.topicTitle })
+                            .setContentIntent(openCalendar)
+                            .setAutoCancel(true)
+                            .build())
+                    }.onSuccess {
+                        ledger.edit().putString(KEY_LAST_REVISION_DAY, logicalToday.toString()).apply()
+                    }
                 }
             }
         } else nm.cancel(NOTIF_ID_REVISION)
@@ -195,8 +199,12 @@ object KairosReminderScheduler {
                         .setAutoCancel(true)
                         .setContentIntent(launchPi)
                         .build()
-                    nm.notify(NOTIF_ID_EXAM, notif)
-                    sp.edit().putString(KEY_LAST_EXAM_DEDUPE, plan.dedupeKey).apply()
+                    try {
+                        nm.notify(NOTIF_ID_EXAM, notif)
+                        sp.edit().putString(KEY_LAST_EXAM_DEDUPE, plan.dedupeKey).apply()
+                    } catch (_: SecurityException) {
+                        // Permission revoked concurrently
+                    }
                 }
             }
         }
@@ -225,8 +233,12 @@ object KairosReminderScheduler {
                 .setAutoCancel(true)
                 .setContentIntent(launchPi)
                 .build()
-            nm.notify(NOTIF_ID_INACTIVITY, notif)
-            container.preferencesRepository.recordInactivityEpisodeShown(inactivity.episodeDateIso)
+            try {
+                nm.notify(NOTIF_ID_INACTIVITY, notif)
+                container.preferencesRepository.recordInactivityEpisodeShown(inactivity.episodeDateIso)
+            } catch (_: SecurityException) {
+                // Permission revoked concurrently
+            }
         }
     }
 
@@ -247,6 +259,8 @@ object KairosReminderScheduler {
 
 class KairosReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action !in ALLOWED_ACTIONS) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -256,5 +270,15 @@ class KairosReminderReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    private companion object {
+        val ALLOWED_ACTIONS = setOf(
+            KairosReminderScheduler.ACTION_DAILY_CHECK,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_MY_PACKAGE_REPLACED
+        )
     }
 }

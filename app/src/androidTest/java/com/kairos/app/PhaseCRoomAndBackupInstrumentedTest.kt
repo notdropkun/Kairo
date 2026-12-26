@@ -250,7 +250,7 @@ class PhaseCRoomAndBackupInstrumentedTest {
         prefsRepo.setHasCompletedTour(false) // explicit false must survive!
         prefsRepo.setStudentName("Aarav")
         prefsRepo.addVaultItem("Newton II", "F = ma", "Formula", 0xFF4D74C8)
-        ctx.getSharedPreferences("kairos_widget_prefs", Context.MODE_PRIVATE).edit().putInt("calendar_month_offset", 2).commit()
+        ctx.getSharedPreferences("kairos_cal_widget", Context.MODE_PRIVATE).edit().putInt("month_offset_42", 2).commit()
 
         val exportFile = File(ctx.cacheDir, "roundtrip_test.kbackup")
         val exportResult = KairosBackupManager.exportToUri(ctx, db, prefsRepo, Uri.fromFile(exportFile))
@@ -300,7 +300,7 @@ class PhaseCRoomAndBackupInstrumentedTest {
         assertTrue(restoredPrefs.hasSeenIntro)
         assertFalse(restoredPrefs.hasCompletedTour)
         assertTrue(restoredPrefs.vaultItems.any { it.title == "Newton II" })
-        assertEquals(2, ctx.getSharedPreferences("kairos_widget_prefs", Context.MODE_PRIVATE).getInt("calendar_month_offset", 0))
+        assertEquals(2, ctx.getSharedPreferences("kairos_cal_widget", Context.MODE_PRIVATE).getInt("month_offset_42", 0))
 
         val restoredTasks = dao.getAllStudyPlanTasksRaw().associateBy { it.id }
         assertTrue(restoredTasks["bk_spt_checked"]!!.isCompleted)

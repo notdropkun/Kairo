@@ -25,8 +25,8 @@ android {
         applicationId = "com.kairos.app"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ELEVENLABS_API_KEY", "\"$elevenLabsDefaultKey\"")
     }
@@ -34,6 +34,10 @@ android {
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+
+    androidResources {
+        noCompress += "ogg"
     }
 
     compileOptions {

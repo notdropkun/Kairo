@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,20 +153,28 @@ fun FocusScreen(
     LaunchedEffect(tourMode) {
         if (tourMode != null) scrollState.scrollTo(0)
     }
-    val totalSessionsToday = state.historyBundle.timeline.count { node ->
-        StudyDayCalculator.logicalDateFor(
-            node.startedAtMs,
-            state.preferences.studyDayCutoffHour,
-            cutoffMinute = state.preferences.studyDayCutoffMinute
-        ) == state.todayLogicalDate
+    val totalSessionsToday = remember(
+        state.historyBundle.timeline,
+        state.todayLogicalDate,
+        state.preferences.studyDayCutoffHour,
+        state.preferences.studyDayCutoffMinute
+    ) {
+        state.historyBundle.timeline.count { node ->
+            StudyDayCalculator.logicalDateFor(
+                node.startedAtMs,
+                state.preferences.studyDayCutoffHour,
+                cutoffMinute = state.preferences.studyDayCutoffMinute
+            ) == state.todayLogicalDate
+        }
     }
 
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(scrollState)
             .consumeWindowInsets(contentPadding)
+            .imePadding()
+            .verticalScroll(scrollState)
             .padding(
                 start = 18.dp,
                 end = 18.dp,

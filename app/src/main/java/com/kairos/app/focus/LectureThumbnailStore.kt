@@ -214,7 +214,14 @@ object LectureThumbnailStore {
         bitmapCache.get(path)?.let { return it }
         val file = File(path)
         if (!file.exists()) return null
-        val decoded = BitmapFactory.decodeFile(path)?.asImageBitmap() ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth / sample > 360 || bounds.outHeight / sample > 220) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = BitmapFactory.decodeFile(path, opts)?.asImageBitmap() ?: return null
         bitmapCache.put(path, decoded)
         return decoded
     }

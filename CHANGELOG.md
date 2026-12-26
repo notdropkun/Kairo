@@ -2,6 +2,24 @@
 
 All notable releases of **Kairo** are documented here.
 
+## [1.1.0] — 2026-12-26
+
+### Added
+- **228-clip open-model Kai voice library:** Replaced all legacy ElevenLabs MP3 recordings with 228 expressive 24 kHz mono OGG Opus clips (`4.49 MB` total, `15.9 min` audio) generated with `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` (`Ryan`, Apache-2.0) across six emotion registers (`onboarding`, `calm`, `chill`, `reactions`, and `situational`).
+- **Non-repeat rotation, rare taps & situational lines:** Added multi-take non-repeat selection across all 14 events in both `CALM` and `CHILL` packs, 9 rare Easter-egg tap reactions (`WINK`, `SARCASTIC`, `CELEBRATING`), and time-of-day/contextual cues (`LATE_NIGHT`, `MORNING_FRESH`, `EXAM_TOMORROW`, `STREAK_MILESTONE`, `MISSED_DAY_RETURN`, `LONG_SESSION_BREAK`).
+- **Amplitude-reactive Kai companion:** Manifest speech envelopes (80 ms frames) drive live eye and visor pulse animations when Kai speaks.
+- **Reproducible voice pipeline:** Added `tools/voice/` (`dialogue_kai.json`, `generate_kai_voices.py`, `Kairo_Kai_Voice_Colab.ipynb`, `README.md`) for reproducible GPU rendering, local mastering, and SHA-256 verification.
+
+### Changed
+- **Offline voice cleanup:** Removed legacy `ElevenLabsVoicePreset` / `DEFAULT_ELEVENLABS_VOICE_ID` / `setElevenLabsConfig` code and stored `.ogg` assets uncompressed (`noCompress += "ogg"`) for direct `MediaPlayer` asset playback.
+- **Performance & polish:** Adopted `collectAsStateWithLifecycle` in `MainActivity`, memoized Calendar/Focus derivations, added `imePadding` / scroll ordering fixes across sheets and dialogs, added `contentType` to History rows, downsampled lecture thumbnails, and optimized Settings glass overlay rendering.
+- **Release runbook & CI:** Added `AGENTS.md` release runbook, fixed the `CHANGELOG.md` URL in `release-apks.yml`, and added debug packaging checks to CI.
+
+### Fixed
+- **Backup widget prefs mismatch:** Fixed `KairosBackupManager` to back up and restore `CalendarWidgetProvider`'s actual `kairos_cal_widget` preferences instead of an unused pref name, plus canonical path and `relativePath` validation on restore.
+- **Permission revocation & service safety:** Added `SecurityException` and `ForegroundServiceStartNotAllowedException` guards across `FocusTimerService`, `KairosReminderScheduler` (with `ACTION_DAILY_CHECK` allowlist), and `SystemCalendarRepository`.
+- **Overlay insets & manifest hardening:** Clamped floating overlay dragging to system bar/cutout insets and explicitly declared `android.permission.INTERNET` removal via `tools:node="remove"` while keeping all four widget receivers exported for launcher discovery.
+
 ## [1.0.0] — 2026-12-23
 
 ### Highlights

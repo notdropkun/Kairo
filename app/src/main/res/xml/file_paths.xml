@@ -3,7 +3,4 @@
     <files-path
         name="local_resources"
         path="local_resources/" />
-    <files-path
-        name="profile_media"
-        path="profile_media/" />
 </paths>

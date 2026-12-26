@@ -145,7 +145,7 @@ jobs:
           body: |
             Signed release APK for **Kairo ${{ steps.stage.outputs.tag }}**.
 
-            See [CHANGELOG.md](CHANGELOG.md) for release notes and verify downloads against `SHA256SUMS.txt`.
+            See [CHANGELOG.md](https://github.com/notdropkun/Kairo/blob/main/CHANGELOG.md) for release notes and verify downloads against `SHA256SUMS.txt`.
           files: |
             ${{ steps.stage.outputs.dist_dir }}/*.apk
             ${{ steps.stage.outputs.dist_dir }}/SHA256SUMS.txt

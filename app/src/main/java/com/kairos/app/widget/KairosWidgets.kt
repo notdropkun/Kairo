@@ -205,8 +205,8 @@ class CalendarWidgetProvider : AppWidgetProvider() {
     companion object {
         private const val ACTION_CAL_PREV_MONTH = "com.kairos.app.widget.CAL_PREV_MONTH"
         private const val ACTION_CAL_NEXT_MONTH = "com.kairos.app.widget.CAL_NEXT_MONTH"
-        private const val PREFS_NAME = "kairos_cal_widget"
-        private const val KEY_MONTH_OFFSET = "month_offset"
+        internal const val PREFS_NAME = "kairos_cal_widget"
+        internal const val KEY_MONTH_OFFSET = "month_offset"
 
         private fun months(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         private fun offsetKey(id: Int) = "${KEY_MONTH_OFFSET}_$id"
