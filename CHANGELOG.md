@@ -2,6 +2,25 @@
 
 All notable releases of **Kairo** are documented here.
 
+## [1.2.0] — 2026-12-26
+
+### Added
+- **In-app GitHub Releases updater (`AppUpdater`):** Queries the GitHub Releases API for newer releases, downloads the signed `.apk` into cache with live progress, opens Android's **Install unknown apps** settings when permission is missing, and launches the system package installer via `FileProvider` with zero browser fallback.
+- **Exam ↔ Calendar auto-sync & calendar picker:** Added default exam calendar selection (auto-selects when one writable calendar exists), per-calendar priority cycling, target calendar selector in Add Study Event, and duplicate-safe **Add All Exam Dates to Calendar**.
+- **Scheduled auto-backup (Google Drive / SAF):** Added `Off`, `Daily`, `Weekly`, and `Monthly` scheduled `.kairos` backups via persistable SAF document URIs (zero OAuth or cloud SDKs), plus **Back Up Now** and last-backup status.
+- **Expanded Appearance palettes & preview:** Expanded dark palettes from 3 to 9 and light palettes from 2 to 6 with cohesive surface/border tints, color-swatch tiles, and a live preview card in Settings → Appearance.
+- **Kai-personality notifications:** Upgraded inactivity, exam, and revision notifications so `CHILL` mode delivers rotating playful/cocky roasts while `CALM` stays gentle and encouraging.
+
+### Changed
+- **Bottom dock order:** Reordered main navigation tabs from `Home → Focus → Exams → Calendar` to `Home → Exams → Focus → Calendar`.
+- **Compact adaptive Calendar:** Empty weeks collapse cleanly to `38.dp` and only weeks with events expand (up to 4 lanes before `+N` overflow), with memoized ribbon layout and smoother month transitions.
+
+### Fixed
+- **Phantom Calendar `+ Event` popup:** Replaced the un-reset `openAddEventSignal` counter with a one-shot `openAddEventRequest` flag and stopped auto-opening the dialog after general calendar permission grants.
+
+### Security & Privacy
+- **Minimal updater permissions:** Declared `android.permission.INTERNET` and `android.permission.REQUEST_INSTALL_PACKAGES` strictly for the user-initiated `AppUpdater`; zero accounts, zero cloud SDKs, and zero telemetry.
+
 ## [1.1.0] — 2026-12-26
 
 ### Added
