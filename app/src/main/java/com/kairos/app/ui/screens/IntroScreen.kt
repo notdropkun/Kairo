@@ -115,6 +115,7 @@ fun IntroOnboardingScreen(
     val keyboard = LocalSoftwareKeyboardController.current
     val guide = remember(context) { KairoVoiceGuide(context) }
     val isSpeaking by guide.isSpeaking.collectAsState()
+    val speakingAmplitude by guide.speakingAmplitude.collectAsState()
     val density = LocalDensity.current
 
     var scene by rememberSaveable { mutableStateOf(OnboardingScene.GREETING) }
@@ -237,14 +238,16 @@ fun IntroOnboardingScreen(
                 assembledParts = assembledParts,
                 awakeningActive = awakeningActive,
                 isSpeaking = isSpeaking,
+                speakingAmplitude = speakingAmplitude,
                 gazeBiasY = if (naming) 0.25f else 0f,
                 reducedMotion = reducedMotion,
                 assemblyEntryDistance = rigY + rigSize,
                 onTapReaction = if (!naming && !awakeningActive) {
-                    {
+                    { tapReaction ->
                         onPlaySfx(KairosSfxEvent.GENERAL_TAP)
-                        val reaction = KairoVoiceLinesCatalog.reactionForIndex(reactionIndex++)
+                        val reaction = KairoVoiceLinesCatalog.nextReactionLine(tapReaction)
                         line = reaction
+                        reactionIndex++
                         if (voiceEnabled) guide.speakLine(reaction)
                     }
                 } else null

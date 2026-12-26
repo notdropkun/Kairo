@@ -60,8 +60,6 @@ data class UserPreferences(
     val subtitlesEnabled: Boolean = true,
     val kaiVoicePack: KaiVoicePack = KaiVoicePack.CALM,
     val kairoMood: KairoMood = KairoMood.AUTO,
-    val elevenLabsApiKey: String = "",
-    val elevenLabsVoiceId: String = "CwhRBWXzGAHq8TQ4Fs17",
     val studentName: String = "",
     val profileBio: String = "",
     val profilePhotoPath: String = "",
@@ -142,8 +140,6 @@ class UserPreferencesRepository(
         val SUBTITLES_ENABLED = booleanPreferencesKey("subtitles_enabled")
         val KAI_VOICE_PACK = stringPreferencesKey("kai_voice_pack")
         val KAIRO_MOOD = stringPreferencesKey("kairo_mood")
-        val ELEVEN_LABS_KEY = stringPreferencesKey("eleven_labs_api_key")
-        val ELEVEN_LABS_VOICE = stringPreferencesKey("eleven_labs_voice_id")
         val VAULT_JSON = stringPreferencesKey("study_vault_json")
     }
 
@@ -171,8 +167,6 @@ class UserPreferencesRepository(
         subtitlesEnabled = prefs[Keys.SUBTITLES_ENABLED] ?: true,
         kaiVoicePack = prefs[Keys.KAI_VOICE_PACK]?.let { runCatching { KaiVoicePack.valueOf(it) }.getOrNull() } ?: KaiVoicePack.CALM,
         kairoMood = prefs[Keys.KAIRO_MOOD]?.let { runCatching { KairoMood.valueOf(it) }.getOrNull() } ?: KairoMood.AUTO,
-        elevenLabsApiKey = "", // Offline-first: never read or use external speech API keys at runtime
-        elevenLabsVoiceId = (prefs[Keys.ELEVEN_LABS_VOICE] ?: "").ifBlank { "CwhRBWXzGAHq8TQ4Fs17" },
         studentName = prefs[Keys.STUDENT_NAME] ?: "",
         profileBio = prefs[Keys.PROFILE_BIO] ?: "",
         profilePhotoPath = prefs[Keys.PROFILE_PHOTO_PATH] ?: "",
@@ -254,15 +248,6 @@ class UserPreferencesRepository(
 
     suspend fun setKairoMood(mood: KairoMood) {
         store.edit { it[Keys.KAIRO_MOOD] = mood.name }
-    }
-
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun setElevenLabsConfig(apiKey: String, voiceId: String) {
-        // Offline-first invariant: never store external API keys
-        store.edit {
-            it.remove(Keys.ELEVEN_LABS_KEY)
-            it[Keys.ELEVEN_LABS_VOICE] = voiceId.trim().ifBlank { "CwhRBWXzGAHq8TQ4Fs17" }
-        }
     }
 
     suspend fun addVaultItem(title: String, detail: String, tag: String, colorHex: Long) {
@@ -456,7 +441,7 @@ class UserPreferencesRepository(
         val root = JSONObject()
         val entries = JSONArray()
         prefs.asMap().forEach { (key, value) ->
-            if (key.name == Keys.ELEVEN_LABS_KEY.name) return@forEach // Never export secrets
+            if (key.name == LEGACY_ELEVEN_LABS_KEY_NAME) return@forEach // Never export legacy secret keys
             val type = when (value) {
                 is Boolean -> "boolean"
                 is Int -> "int"
@@ -487,7 +472,7 @@ class UserPreferencesRepository(
             for (i in 0 until entries.length()) {
                 val item = entries.getJSONObject(i)
                 val keyName = item.getString("key")
-                if (keyName == Keys.ELEVEN_LABS_KEY.name) continue
+                if (keyName == LEGACY_ELEVEN_LABS_KEY_NAME) continue
                 when (item.getString("type")) {
                     "boolean" -> mutable[booleanPreferencesKey(keyName)] = item.getBoolean("value")
                     "int" -> mutable[intPreferencesKey(keyName)] = item.getInt("value")
@@ -496,5 +481,9 @@ class UserPreferencesRepository(
                 }
             }
         }
+    }
+
+    companion object {
+        private const val LEGACY_ELEVEN_LABS_KEY_NAME = "eleven_labs_api_key"
     }
 }

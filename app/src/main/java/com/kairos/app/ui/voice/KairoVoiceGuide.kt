@@ -9,24 +9,33 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.kairos.app.data.preferences.KaiVoicePack
 import com.kairos.app.data.preferences.KairoMood
+import com.kairos.app.ui.kairos2.KaiExpression
+import com.kairos.app.ui.kairos2.KaiTapReaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
 import java.util.Collections
 import java.util.Locale
 import java.util.UUID
 import java.util.WeakHashMap
+import kotlin.random.Random
 
-data class ElevenLabsVoicePreset(
-    val voiceId: String,
+data class KaiOpenVoicePreset(
+    val id: String,
     val label: String,
-    val tone: String
+    val model: String,
+    val license: String
 )
 
 data class KairoVoiceLine(
     val clipId: String,
     val mood: KairoMood,
-    val script: String
+    val script: String,
+    val expression: KaiExpression = KaiExpression.NEUTRAL,
+    val eventKey: String = "",
+    val contextGuard: String? = null,
+    val rare: Boolean = false
 )
 
 enum class KaiVoiceEvent {
@@ -46,144 +55,162 @@ enum class KaiVoiceEvent {
     GOODBYE
 }
 
+enum class KaiSituationalEvent {
+    LATE_NIGHT,
+    MORNING_FRESH,
+    EXAM_TOMORROW,
+    STREAK_MILESTONE,
+    MISSED_DAY_RETURN,
+    LONG_SESSION_BREAK
+}
+
 /**
- * Offline supplied Kai voice catalog backed by the approved MP3 recordings
- * under `app/src/main/assets/voice/audio/...` with manifest provenance preserved.
+ * Offline open-model Kai voice catalog backed by 228 compact 24 kHz mono OGG Opus recordings
+ * generated with `Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice` (Apache-2.0, speaker: Ryan)
+ * under `app/src/main/assets/voice/audio/...` with manifest provenance and amplitude envelopes.
  */
 object KairoVoiceLinesCatalog {
 
     const val ASSET_DIR = "voice"
-    const val DUPLICATE_REACTION_ASSET = "audio/reactions/07_very_well_duplicate.mp3"
+    const val MODEL_ID = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    const val SPEAKER_NAME = "Ryan"
+    const val LICENSE = "Apache-2.0"
 
-    // Onboarding & Awakening lines (`audio/onboarding/...`)
-    val awakeningLine = KairoVoiceLine(
-        clipId = "audio/onboarding/01_systems_online_and_awakening.mp3",
-        mood = KairoMood.CALM,
-        script = "Systems online. Ah, there we are."
-    )
-    val introduceKaiLine = KairoVoiceLine(
-        clipId = "audio/onboarding/03_introduce_kai.mp3",
-        mood = KairoMood.CALM,
-        script = "Hello. I'm Kai, your personal study assistant."
-    )
-    val setupReadyLine = KairoVoiceLine(
-        clipId = "audio/onboarding/10_setup_ready.mp3",
-        mood = KairoMood.CALM,
-        script = "Excellent. Everything is ready."
-    )
-    val welcomeToKairoLine = KairoVoiceLine(
-        clipId = "audio/onboarding/11_welcome_to_kairo.mp3",
-        mood = KairoMood.CALM,
-        script = "Welcome to Kairo."
-    )
-
-    // Backwards-compatible alias kept for any legacy caller
-    val introLine = introduceKaiLine
-
-    val tourLines: Map<String, KairoVoiceLine> = mapOf(
-        "home" to KairoVoiceLine(
-            clipId = "audio/onboarding/04_tour_begin.mp3",
-            mood = KairoMood.CALM,
-            script = "Allow me to show you around."
-        ),
-        "focus" to KairoVoiceLine(
-            clipId = "audio/onboarding/05_tour_focus.mp3",
-            mood = KairoMood.CALM,
-            script = "This is Focus. A little less distraction, a little more progress."
-        ),
-        "youtube" to KairoVoiceLine(
-            clipId = "audio/onboarding/06_tour_lecture.mp3",
-            mood = KairoMood.CALM,
-            script = "Lecture mode keeps track of your videos and saves important moments for later."
-        ),
-        "exams" to KairoVoiceLine(
-            clipId = "audio/onboarding/07_tour_exams.mp3",
-            mood = KairoMood.CALM,
-            script = "Here are your exams. Everything you need to prepare, neatly organized."
-        ),
-        "calendar" to KairoVoiceLine(
-            clipId = "audio/onboarding/08_tour_calendar.mp3",
-            mood = KairoMood.CALM,
-            script = "And this is your calendar. Consider it your academic timeline."
-        ),
-        "chronograph" to KairoVoiceLine(
-            clipId = "audio/onboarding/12_tour_chronograph.mp3",
-            mood = KairoMood.CALM,
-            script = "And this is Chronograph. Your study sessions and saved lecture moments, all connected in one timeline."
-        ),
-        "settings" to KairoVoiceLine(
-            clipId = "audio/onboarding/09_tour_settings.mp3",
-            mood = KairoMood.CALM,
-            script = "You can customize my behavior and your workspace in Settings."
+    val OPEN_VOICE_PRESETS = listOf(
+        KaiOpenVoicePreset(
+            id = "qwen3_ryan",
+            label = "Ryan — Warm Titanium Mentor",
+            model = MODEL_ID,
+            license = LICENSE
         )
     )
 
-    // 14 unique Kai tap reaction recordings (duplicate `07_very_well_duplicate.mp3` preserved on disk, excluded here)
-    val reactionLines: List<KairoVoiceLine> = listOf(
-        KairoVoiceLine("audio/reactions/01_hmm.mp3", KairoMood.CALM, "Hmm?"),
-        KairoVoiceLine("audio/reactions/02_oh.mp3", KairoMood.CALM, "Oh!"),
-        KairoVoiceLine("audio/reactions/03_interesting.mp3", KairoMood.CALM, "Interesting."),
-        KairoVoiceLine("audio/reactions/04_indeed.mp3", KairoMood.CALM, "Indeed."),
-        KairoVoiceLine("audio/reactions/05_processing.mp3", KairoMood.CALM, "Processing."),
-        KairoVoiceLine("audio/reactions/06_curious.mp3", KairoMood.CALM, "Curious."),
-        KairoVoiceLine("audio/reactions/07_very_well_take01.mp3", KairoMood.CALM, "Very well."),
-        KairoVoiceLine("audio/reactions/08_precisely.mp3", KairoMood.CALM, "Precisely."),
-        KairoVoiceLine("audio/reactions/09_impressive.mp3", KairoMood.CALM, "Impressive."),
-        KairoVoiceLine("audio/reactions/10_excellent.mp3", KairoMood.CALM, "Excellent."),
-        KairoVoiceLine("audio/reactions/11_naturally.mp3", KairoMood.CALM, "Naturally."),
-        KairoVoiceLine("audio/reactions/12_oh_hello_there.mp3", KairoMood.CALM, "Oh, hello there."),
-        KairoVoiceLine("audio/reactions/13_aha.mp3", KairoMood.CALM, "Aha!"),
-        KairoVoiceLine("audio/reactions/14_quite_remarkable.mp3", KairoMood.CALM, "Quite remarkable."),
-        KairoVoiceLine("audio/reactions/15_at_your_service.mp3", KairoMood.CALM, "At your service.")
+    val allLines: List<KairoVoiceLine> = KairoVoiceCatalogData.allLines
+
+    private val byEvent: Map<String, List<KairoVoiceLine>> = allLines.groupBy { it.eventKey }
+    private val lastClipByKey: MutableMap<String, String> = mutableMapOf()
+
+    private fun firstForEvent(eventKey: String): KairoVoiceLine =
+        byEvent[eventKey]?.firstOrNull()
+            ?: error("Missing voice catalog line for eventKey=$eventKey")
+
+    // Onboarding & Awakening lines
+    val awakeningLine: KairoVoiceLine = firstForEvent("ONBOARDING_AWAKENING")
+    val introduceKaiLine: KairoVoiceLine = firstForEvent("ONBOARDING_INTRO")
+    val setupReadyLine: KairoVoiceLine = firstForEvent("ONBOARDING_SETUP_READY")
+    val welcomeToKairoLine: KairoVoiceLine = firstForEvent("TOUR_HOME")
+    val permissionsOverlayLine: KairoVoiceLine = firstForEvent("ONBOARDING_PERM_OVERLAY")
+    val permissionsNotifLine: KairoVoiceLine = firstForEvent("ONBOARDING_PERM_NOTIF")
+    val permissionsSkipLine: KairoVoiceLine = firstForEvent("ONBOARDING_PERM_SKIP")
+    val focusDefaultLine: KairoVoiceLine = firstForEvent("ONBOARDING_FOCUS_DEFAULT")
+    val tourReplayHintLine: KairoVoiceLine = firstForEvent("ONBOARDING_TOUR_REPLAY")
+
+    // Backwards-compatible alias kept for any legacy caller
+    val introLine: KairoVoiceLine = introduceKaiLine
+
+    val tourLines: Map<String, KairoVoiceLine> = mapOf(
+        "home" to firstForEvent("TOUR_HOME_BEGIN"),
+        "focus" to firstForEvent("TOUR_FOCUS"),
+        "youtube" to firstForEvent("TOUR_YOUTUBE"),
+        "exams" to firstForEvent("TOUR_EXAMS"),
+        "calendar" to firstForEvent("TOUR_CALENDAR"),
+        "chronograph" to firstForEvent("TOUR_CHRONOGRAPH"),
+        "settings" to firstForEvent("TOUR_SETTINGS")
     )
 
-    private val calmPack: Map<KaiVoiceEvent, KairoVoiceLine> = mapOf(
-        KaiVoiceEvent.HOME_READY to KairoVoiceLine("audio/calm/01_ready_when_you_are.mp3", KairoMood.CALM, "Ready when you are."),
-        KaiVoiceEvent.WELCOME_BACK to KairoVoiceLine("audio/calm/02_welcome_back_take01.mp3", KairoMood.CALM, "Welcome back."),
-        KaiVoiceEvent.FOCUS_STARTED to KairoVoiceLine("audio/calm/03_focus_started.mp3", KairoMood.CALM, "Focus initiated."),
-        KaiVoiceEvent.SESSION_PAUSED to KairoVoiceLine("audio/calm/04_session_paused.mp3", KairoMood.CALM, "Session paused."),
-        KaiVoiceEvent.SESSION_RESUMING to KairoVoiceLine("audio/calm/05_session_resuming.mp3", KairoMood.CALM, "Resuming your session."),
-        KaiVoiceEvent.FOCUS_COMPLETED to KairoVoiceLine("audio/calm/06_focus_completed.mp3", KairoMood.CALM, "Excellent work. Progress recorded."),
-        KaiVoiceEvent.LECTURE_TRACKING to KairoVoiceLine("audio/calm/07_lecture_tracking.mp3", KairoMood.CALM, "Lecture tracking is active."),
-        KaiVoiceEvent.TIMESTAMP_SAVED to KairoVoiceLine("audio/calm/08_timestamp_saved.mp3", KairoMood.CALM, "Timestamp saved."),
-        KaiVoiceEvent.SOLVING_MODE to KairoVoiceLine("audio/calm/09_solving_mode.mp3", KairoMood.CALM, "Take your time. Resume whenever you're ready."),
-        KaiVoiceEvent.EXAM_REMINDER to KairoVoiceLine("audio/calm/10_exam_reminder.mp3", KairoMood.CALM, "Your next exam is approaching."),
-        KaiVoiceEvent.RECORDS_UPDATED to KairoVoiceLine("audio/calm/11_records_updated.mp3", KairoMood.CALM, "Your study records are up to date."),
-        KaiVoiceEvent.EVERYTHING_IN_ORDER to KairoVoiceLine("audio/calm/13_everything_in_order.mp3", KairoMood.CALM, "Everything is in order."),
-        KaiVoiceEvent.REST_REMINDER to KairoVoiceLine("audio/calm/14_rest_reminder.mp3", KairoMood.CALM, "Rest is important, too."),
-        KaiVoiceEvent.GOODBYE to KairoVoiceLine("audio/calm/15_goodbye.mp3", KairoMood.CALM, "See you next time.")
+    val standardReactionLines: List<KairoVoiceLine> =
+        allLines.filter { it.clipId.startsWith("audio/reactions/") && !it.rare }
+
+    val rareReactionLines: List<KairoVoiceLine> =
+        allLines.filter { it.clipId.startsWith("audio/reactions/") && it.rare }
+
+    val reactionLines: List<KairoVoiceLine> = standardReactionLines + rareReactionLines
+
+    private val reactionsByTap: Map<KaiTapReaction, List<KairoVoiceLine>> = mapOf(
+        KaiTapReaction.HI to byEvent["TAP_HI"].orEmpty(),
+        KaiTapReaction.HMM to byEvent["TAP_HMM"].orEmpty(),
+        KaiTapReaction.OH to byEvent["TAP_OH"].orEmpty(),
+        KaiTapReaction.SMILE to byEvent["TAP_SMILE"].orEmpty(),
+        KaiTapReaction.PROCESSING to byEvent["TAP_PROCESSING"].orEmpty()
     )
 
-    private val chillPack: Map<KaiVoiceEvent, KairoVoiceLine> = mapOf(
-        KaiVoiceEvent.HOME_READY to KairoVoiceLine("audio/chill/02_start_day.mp3", KairoMood.COCKY, "Shall we get something done today?"),
-        KaiVoiceEvent.WELCOME_BACK to KairoVoiceLine("audio/chill/01_welcome_back.mp3", KairoMood.COCKY, "Ah, you're back."),
-        KaiVoiceEvent.FOCUS_STARTED to KairoVoiceLine("audio/chill/03_focus_started.mp3", KairoMood.COCKY, "Focus mode online. Side quests can wait."),
-        KaiVoiceEvent.SESSION_PAUSED to KairoVoiceLine("audio/chill/04_distractions_dismissed.mp3", KairoMood.COCKY, "Distractions dismissed."),
-        KaiVoiceEvent.SESSION_RESUMING to KairoVoiceLine("audio/chill/05_session_resuming.mp3", KairoMood.COCKY, "And we're back."),
-        KaiVoiceEvent.FOCUS_COMPLETED to KairoVoiceLine("audio/chill/06_focus_completed.mp3", KairoMood.COCKY, "Mission accomplished. Nicely done."),
-        KaiVoiceEvent.LECTURE_TRACKING to KairoVoiceLine("audio/chill/07_lecture_tracking.mp3", KairoMood.COCKY, "I'll handle the timestamps. You handle the physics."),
-        KaiVoiceEvent.TIMESTAMP_SAVED to KairoVoiceLine("audio/chill/08_timestamp_saved.mp3", KairoMood.COCKY, "Another important moment saved."),
-        KaiVoiceEvent.SOLVING_MODE to KairoVoiceLine("audio/chill/09_solving_mode.mp3", KairoMood.COCKY, "Ah, a worthy opponent. Take your time."),
-        KaiVoiceEvent.EXAM_REMINDER to KairoVoiceLine("audio/chill/10_exam_reminder.mp3", KairoMood.COCKY, "A new exam approaches. Rather dramatic, isn't it?"),
-        KaiVoiceEvent.RECORDS_UPDATED to KairoVoiceLine("audio/chill/13_productivity.mp3", KairoMood.COCKY, "Productivity looks good on this system."),
-        KaiVoiceEvent.REST_REMINDER to KairoVoiceLine("audio/chill/14_rest_reminder.mp3", KairoMood.COCKY, "Even efficient systems need downtime."),
-        KaiVoiceEvent.GOODBYE to KairoVoiceLine("audio/chill/15_goodbye.mp3", KairoMood.COCKY, "Until our next mission.")
-    )
+    private val calmPack: Map<KaiVoiceEvent, List<KairoVoiceLine>> =
+        KaiVoiceEvent.entries.associateWith { event ->
+            allLines.filter { it.clipId.startsWith("audio/calm/") && it.eventKey == event.name }
+        }
+
+    private val chillPack: Map<KaiVoiceEvent, List<KairoVoiceLine>> =
+        KaiVoiceEvent.entries.associateWith { event ->
+            allLines.filter { it.clipId.startsWith("audio/chill/") && it.eventKey == event.name }
+        }
+
+    private val situationalMap: Map<KaiSituationalEvent, List<KairoVoiceLine>> =
+        KaiSituationalEvent.entries.associateWith { event ->
+            byEvent[event.name].orEmpty()
+        }
+
+    fun candidatesForEvent(
+        event: KaiVoiceEvent,
+        pack: KaiVoicePack,
+        subjectName: String = ""
+    ): List<KairoVoiceLine> {
+        val base = if (pack == KaiVoicePack.CHILL) {
+            chillPack[event].orEmpty().ifEmpty { calmPack.getValue(event) }
+        } else {
+            calmPack.getValue(event)
+        }
+        if (event == KaiVoiceEvent.LECTURE_TRACKING && pack == KaiVoicePack.CHILL) {
+            val isPhysics = subjectName.contains("physics", ignoreCase = true)
+            return if (isPhysics) {
+                base.filter { it.contextGuard.equals("physics", ignoreCase = true) }
+                    .ifEmpty { base }
+            } else {
+                base.filter { !it.contextGuard.equals("physics", ignoreCase = true) }
+                    .ifEmpty { calmPack.getValue(KaiVoiceEvent.LECTURE_TRACKING) }
+            }
+        }
+        return base
+    }
 
     fun clipForEvent(
         event: KaiVoiceEvent,
         pack: KaiVoicePack,
-        subjectName: String = ""
+        subjectName: String = "",
+        random: Random = Random.Default
     ): KairoVoiceLine {
-        // Spec §11: Only play the Chill "handle the physics" quip when subject context actually matches Physics
-        if (event == KaiVoiceEvent.LECTURE_TRACKING &&
-            pack == KaiVoicePack.CHILL &&
-            !subjectName.contains("physics", ignoreCase = true)
-        ) {
-            return calmPack.getValue(KaiVoiceEvent.LECTURE_TRACKING)
+        val pool = candidatesForEvent(event, pack, subjectName)
+        val isPhysics = subjectName.contains("physics", ignoreCase = true)
+        val key = "event:${pack.name}:${event.name}:${if (event == KaiVoiceEvent.LECTURE_TRACKING) isPhysics else ""}"
+        return pickWithoutImmediateRepeat(key, pool, random)
+    }
+
+    fun nextReactionLine(
+        reaction: KaiTapReaction? = null,
+        rareChance: Float = 0.12f,
+        random: Random = Random.Default
+    ): KairoVoiceLine {
+        val pickRare = rareReactionLines.isNotEmpty() && rareChance > 0f && random.nextFloat() < rareChance
+        if (pickRare) {
+            return pickWithoutImmediateRepeat("reaction:rare", rareReactionLines, random)
         }
-        val map = if (pack == KaiVoicePack.CHILL) chillPack else calmPack
-        return map[event] ?: calmPack.getValue(event)
+        val pool = if (reaction != null) {
+            reactionsByTap[reaction].orEmpty().ifEmpty { standardReactionLines }
+        } else {
+            standardReactionLines
+        }
+        val key = "reaction:${reaction?.name ?: "any"}"
+        return pickWithoutImmediateRepeat(key, pool, random)
+    }
+
+    fun situationalLine(
+        event: KaiSituationalEvent,
+        pack: KaiVoicePack = KaiVoicePack.CALM,
+        random: Random = Random.Default
+    ): KairoVoiceLine {
+        val allForEvent = situationalMap[event].orEmpty()
+        val preferredMood = if (pack == KaiVoicePack.CHILL) KairoMood.COCKY else KairoMood.CALM
+        val pool = allForEvent.filter { it.mood == preferredMood }.ifEmpty { allForEvent }
+        return pickWithoutImmediateRepeat("situational:${pack.name}:${event.name}", pool, random)
     }
 
     fun reactionForIndex(index: Int): KairoVoiceLine =
@@ -191,33 +218,55 @@ object KairoVoiceLinesCatalog {
 
     fun linesForMood(mood: KairoMood): List<KairoVoiceLine> = when (mood) {
         KairoMood.CALM -> listOf(
-            calmPack.getValue(KaiVoiceEvent.HOME_READY),
-            calmPack.getValue(KaiVoiceEvent.WELCOME_BACK),
-            calmPack.getValue(KaiVoiceEvent.EVERYTHING_IN_ORDER)
+            calmPack.getValue(KaiVoiceEvent.HOME_READY).first(),
+            calmPack.getValue(KaiVoiceEvent.WELCOME_BACK).first(),
+            calmPack.getValue(KaiVoiceEvent.EVERYTHING_IN_ORDER).first()
         )
         else -> listOf(
-            chillPack.getValue(KaiVoiceEvent.WELCOME_BACK),
-            chillPack.getValue(KaiVoiceEvent.HOME_READY),
-            chillPack.getValue(KaiVoiceEvent.RECORDS_UPDATED)
+            chillPack.getValue(KaiVoiceEvent.WELCOME_BACK).first(),
+            chillPack.getValue(KaiVoiceEvent.HOME_READY).first(),
+            chillPack.getValue(KaiVoiceEvent.RECORDS_UPDATED).first()
         )
+    }
+
+    internal fun resetRotationHistory() {
+        synchronized(lastClipByKey) { lastClipByKey.clear() }
+    }
+
+    private fun pickWithoutImmediateRepeat(
+        key: String,
+        pool: List<KairoVoiceLine>,
+        random: Random
+    ): KairoVoiceLine {
+        require(pool.isNotEmpty()) { "Voice pool empty for key=$key" }
+        synchronized(lastClipByKey) {
+            val previous = lastClipByKey[key]
+            val choices = if (pool.size > 1 && previous != null) {
+                pool.filter { it.clipId != previous }.ifEmpty { pool }
+            } else {
+                pool
+            }
+            val picked = choices[random.nextInt(choices.size)]
+            lastClipByKey[key] = picked.clipId
+            return picked
+        }
     }
 }
 
+private data class VoiceEnvelope(val frameMs: Int, val levels: FloatArray)
+
 /**
- * Offline voice playback engine for Kai backed by bundled MP3 clips in `assets/voice/`.
- * Strictly enforces single-speaker coordination and safe lifecycle teardown.
+ * Offline voice playback engine for Kai backed by bundled 24 kHz OGG Opus clips in `assets/voice/`.
+ * Streams quantized amplitude envelopes from `manifest.json` so Kai visibly animates in sync.
  */
 class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
 
     companion object {
-        const val DEFAULT_ELEVENLABS_VOICE_ID = "CwhRBWXzGAHq8TQ4Fs17"
-
-        val ELEVENLABS_VOICES = listOf(
-            ElevenLabsVoicePreset("CwhRBWXzGAHq8TQ4Fs17", "Mike Mills", "Calm & Chill")
-        )
-
         private val activeGuides: MutableSet<KairoVoiceGuide> =
             Collections.newSetFromMap(WeakHashMap<KairoVoiceGuide, Boolean>())
+
+        @Volatile
+        private var cachedEnvelopes: Map<String, VoiceEnvelope>? = null
     }
 
     init {
@@ -235,12 +284,31 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
     private var pendingTtsText: String? = null
     private var pendingCallback: (() -> Unit)? = null
     private var activeCallback: (() -> Unit)? = null
+    private var activeEnvelope: VoiceEnvelope? = null
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
-    fun configureElevenLabs(@Suppress("UNUSED_PARAMETER") apiKey: String, @Suppress("UNUSED_PARAMETER") voiceId: String) {
-        // Offline-first invariant: runtime network calls and external API keys remain permanently disabled.
+    private val _speakingAmplitude = MutableStateFlow(0f)
+    val speakingAmplitude: StateFlow<Float> = _speakingAmplitude.asStateFlow()
+
+    private val ampTicker = object : Runnable {
+        override fun run() {
+            val player = mediaPlayer
+            val env = activeEnvelope
+            if (player == null || !_isSpeaking.value) {
+                _speakingAmplitude.value = 0f
+                return
+            }
+            if (env != null && env.levels.isNotEmpty()) {
+                val posMs = runCatching { player.currentPosition }.getOrDefault(0).coerceAtLeast(0)
+                val idx = (posMs / env.frameMs.coerceAtLeast(1)).coerceIn(0, env.levels.lastIndex)
+                _speakingAmplitude.value = env.levels[idx]
+            } else {
+                _speakingAmplitude.value = 0.45f
+            }
+            mainHandler.postDelayed(this, 60L)
+        }
     }
 
     override fun onInit(status: Int) {
@@ -266,10 +334,12 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {
                     _isSpeaking.value = true
+                    _speakingAmplitude.value = 0.5f
                 }
 
                 override fun onDone(utteranceId: String?) {
                     _isSpeaking.value = false
+                    _speakingAmplitude.value = 0f
                     mainHandler.post {
                         activeCallback?.invoke()
                         activeCallback = null
@@ -279,6 +349,7 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
                     _isSpeaking.value = false
+                    _speakingAmplitude.value = 0f
                     mainHandler.post {
                         activeCallback?.invoke()
                         activeCallback = null
@@ -318,7 +389,12 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
         pendingTtsText = null
 
         if (!clipId.isNullOrBlank()) {
-            val normalizedFile = if (clipId.endsWith(".mp3", ignoreCase = true)) clipId else "$clipId.mp3"
+            val normalizedFile = when {
+                clipId.endsWith(".ogg", ignoreCase = true) ||
+                    clipId.endsWith(".mp3", ignoreCase = true) ||
+                    clipId.endsWith(".wav", ignoreCase = true) -> clipId
+                else -> "$clipId.ogg"
+            }
             if (tryPlayBundledAsset(normalizedFile, token, onFinished)) {
                 return
             }
@@ -351,6 +427,7 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
                     if (token == activeToken && mediaPlayer === it) {
                         releaseMediaPlayer()
                         _isSpeaking.value = false
+                        _speakingAmplitude.value = 0f
                         onFinished?.invoke()
                     }
                 }
@@ -358,6 +435,7 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
                     if (token == activeToken && mediaPlayer === failedPlayer) {
                         releaseMediaPlayer()
                         _isSpeaking.value = false
+                        _speakingAmplitude.value = 0f
                         onFinished?.invoke()
                     }
                     true
@@ -366,12 +444,43 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
                 start()
             }
             mediaPlayer = player
+            activeEnvelope = loadEnvelopes()[fileName]
             _isSpeaking.value = true
+            mainHandler.removeCallbacks(ampTicker)
+            mainHandler.post(ampTicker)
             true
         }.getOrElse {
             runCatching { afd.close() }
             runCatching { player.release() }
             false
+        }
+    }
+
+    private fun loadEnvelopes(): Map<String, VoiceEnvelope> {
+        cachedEnvelopes?.let { return it }
+        synchronized(Companion::class.java) {
+            cachedEnvelopes?.let { return it }
+            val parsed = runCatching {
+                val raw = appContext.assets.open("${KairoVoiceLinesCatalog.ASSET_DIR}/manifest.json")
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+                val files = JSONObject(raw).optJSONArray("files") ?: return@runCatching emptyMap()
+                buildMap<String, VoiceEnvelope>(files.length()) {
+                    for (i in 0 until files.length()) {
+                        val obj = files.getJSONObject(i)
+                        val file = obj.optString("file", "")
+                        val frameMs = obj.optInt("frame_ms", 80).coerceAtLeast(16)
+                        val arr = obj.optJSONArray("envelope") ?: continue
+                        if (file.isBlank() || arr.length() == 0) continue
+                        val floats = FloatArray(arr.length()) { idx ->
+                            (arr.optInt(idx, 0).coerceIn(0, 15)) / 15f
+                        }
+                        put(file, VoiceEnvelope(frameMs, floats))
+                    }
+                }
+            }.getOrDefault(emptyMap())
+            cachedEnvelopes = parsed
+            return parsed
         }
     }
 
@@ -384,10 +493,12 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
         }
         val engine = tts ?: run {
             _isSpeaking.value = false
+            _speakingAmplitude.value = 0f
             onFinished?.invoke()
             return
         }
         _isSpeaking.value = true
+        _speakingAmplitude.value = 0.45f
         engine.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 
@@ -397,11 +508,14 @@ class KairoVoiceGuide(context: Context) : TextToSpeech.OnInitListener {
 
     private fun stopInternal(clearToken: Boolean) {
         if (clearToken) activeToken++
+        mainHandler.removeCallbacks(ampTicker)
+        activeEnvelope = null
         pendingTtsText = null
         pendingCallback = null
         activeCallback = null
         releaseMediaPlayer()
         _isSpeaking.value = false
+        _speakingAmplitude.value = 0f
         runCatching { tts?.stop() }
     }
 

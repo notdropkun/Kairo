@@ -55,6 +55,7 @@ fun KaiMechanicalCompanion(
     assembledParts: Int = 4,
     awakeningActive: Boolean = false,
     isSpeaking: Boolean = false,
+    speakingAmplitude: Float = 0f,
     gazeBiasX: Float = 0f,
     gazeBiasY: Float = 0f,
     onTapReaction: ((KaiTapReaction) -> Unit)? = null,
@@ -120,7 +121,11 @@ fun KaiMechanicalCompanion(
         val fx = if(reducedMotion) 0f else w*.23f * envelope * sin(phase*PI.toFloat()*2.7f)
         val fy = if(reducedMotion) 0f else w*.16f * envelope * cos(phase*PI.toFloat()*3.1f)
         val bank = if(reducedMotion) 0f else 12f*envelope*sin(phase*PI.toFloat()*3f)
-        val cy = (this.size.height - w)/2 + fy + if(reducedMotion) 0f else 3.dp.toPx()*sin(theta)
+        val amp = speakingAmplitude.coerceIn(0f, 1f)
+        val hasLiveAmp = isSpeaking && amp > 0.01f && !reducedMotion
+        val cy = (this.size.height - w)/2 + fy +
+            (if(reducedMotion) 0f else 3.dp.toPx()*sin(theta)) -
+            (if(hasLiveAmp) 2.dp.toPx()*amp else 0f)
         val cx = (this.size.width - w)/2 + fx
         val expressionNow = activeReaction?.expression ?: if(isSpeaking) KaiExpression.SPEAKING else expression
         val blinkWindow = ((tick - .88f)/.027f).coerceIn(0f,1f)
@@ -173,7 +178,11 @@ fun KaiMechanicalCompanion(
                                     KaiExpression.FOCUSED -> .75f
                                     KaiExpression.SARCASTIC -> .46f
                                     KaiExpression.GENTLE_CONCERN -> if(index==0) 1.1f else .8f
-                                    KaiExpression.SPEAKING -> if(reducedMotion) 1f else 1f+.12f*sin(theta*8f)
+                                    KaiExpression.SPEAKING -> when {
+                                        reducedMotion -> 1f
+                                        amp > 0.01f -> 0.86f + 0.34f * amp
+                                        else -> 1f + .12f * sin(theta * 8f)
+                                    }
                                     else -> 1f
                                 }
                                 withTransform({translate(lookX,lookY); scale(sx,sy*blink,Offset(x,y))}) {

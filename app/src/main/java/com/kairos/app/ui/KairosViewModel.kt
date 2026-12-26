@@ -364,11 +364,32 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private val cachedPermissions = permissionTicker.map {
+        val ctx = getApplication<Application>()
+        Triple(
+            calendarRepo.hasCalendarPermission(),
+            Settings.canDrawOverlays(ctx),
+            KairosMediaListenerService.isEnabled(ctx)
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = run {
+            val ctx = getApplication<Application>()
+            Triple(
+                calendarRepo.hasCalendarPermission(),
+                Settings.canDrawOverlays(ctx),
+                KairosMediaListenerService.isEnabled(ctx)
+            )
+        }
+    )
+
     val uiState: StateFlow<KairosUiState> = combine(
         derivedDomainFlow,
         focusCoordinator.state,
-        calendarBundleFlow
-    ) { domain, focus, cal ->
+        calendarBundleFlow,
+        cachedPermissions
+    ) { domain, focus, cal, perms ->
         val selectedBlocks = domain.sessionsByDay[cal.selectedDate].orEmpty().map { s ->
             StudyDayCalculator.toContinuousBlock(
                 startedAtMs = s.startedAtMs,
@@ -379,7 +400,6 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             )
         }
 
-        val ctx = getApplication<Application>()
         KairosUiState(
             preferences = domain.prefs,
             focusState = focus,
@@ -400,9 +420,9 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             selectedDate = cal.selectedDate,
             calendarEvents = cal.events,
             writableCalendars = cal.writableCalendars,
-            hasCalendarPermission = calendarRepo.hasCalendarPermission(),
-            hasOverlayPermission = Settings.canDrawOverlays(ctx),
-            hasMediaListenerPermission = KairosMediaListenerService.isEnabled(ctx),
+            hasCalendarPermission = perms.first,
+            hasOverlayPermission = perms.second,
+            hasMediaListenerPermission = perms.third,
             todayLogicalDate = domain.todayLogical,
             todayStudyMinutes = domain.todayMin,
             weeklyStudyMinutes = domain.weeklyMin,
@@ -471,11 +491,6 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setKairoMood(mood: KairoMood) = viewModelScope.launch {
         prefsRepo.setKairoMood(mood)
-    }
-
-    fun setElevenLabsConfig(apiKey: String, voiceId: String) = viewModelScope.launch {
-        prefsRepo.setElevenLabsConfig(apiKey, voiceId)
-        showToast(if (apiKey.isBlank()) "Switched to Offline Neural Voice" else "ElevenLabs Voice Saved")
     }
 
     fun addVaultItem(title: String, detail: String, tag: String, colorHex: Long) = viewModelScope.launch {

@@ -7,7 +7,7 @@
 
 ## 1. Visual System & Invariants
 - **Titanium Sapphire Palette:** `#101115` Graphite background, `#C3CBD5` Titanium, `#A5CAFF` Sapphire, `#C4A9FF` Amethyst, `#F0F2F5` Frost text, Timefold header, and draggable 4-tab dock (`Home`, `Focus`, `Exams`, `Calendar`).
-- **Offline-First & Private:** All Room tables (`kairos_db` v10), DataStore preferences (`kairos_prefs`), local SAF attachment copies, 59 bundled voice MP3 clips (`assets/voice/`), and 8 bundled SFX WAV cues (`res/raw/`) remain strictly on device unless exported manually via Android's document picker.
+- **Offline-First & Private:** All Room tables (`kairos_db` v10), DataStore preferences (`kairos_prefs`), local SAF attachment copies, 228 bundled open-model voice OGG Opus clips (`assets/voice/`), and 8 bundled SFX WAV cues (`res/raw/`) remain strictly on device unless exported manually via Android's document picker.
 - **Database Integrity:** Non-destructive Room migrations across `1.json`..`10.json` without destructive fallback.
 
 ---
@@ -17,7 +17,7 @@
   - Opening screen renders cached full-width ASCII glyphs (`Hello / there.`) and `Next`, morphing smoothly into name entry where each typed character progressively assembles the 4 mechanical parts of Kai.
   - Awakening plays `Dawn` SFX (`KAI_AWAKENING`) followed sequentially by awakening dialogue, optional Android permission setup, default focus duration selection, and optional **Take Kai's tour** or **Enter Kairo**.
 - **Guided Tour (`KairoGuidedTourOverlay`):** 7 stops (`Focus Dial`, `Lecture Pill`, `Exams and Study Plan`, `Calendar`, `Chronograph`, `Settings`, `Home`) with spotlight scrim, mute toggle, Back/Skip, and Settings replay support.
-- **Voice & SFX (`KairoVoiceGuide`, `KairosSoundEngine`):** 59 bundled MP3 clips (`onboarding/`, `calm/`, `chill/`, `reactions/`) with Physics-context guard on Chill lecture tracking; 8 bundled React Bits Sound Lab WAV cues (`Felt`, `Notch`, `Crest`, `Summit`, `Drawer`, `Advance`, `Dawn`, `Lantern`; global tab navigation is silent).
+- **Voice & SFX (`KairoVoiceGuide`, `KairosSoundEngine`):** 228 bundled 24 kHz mono OGG Opus clips (`Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice`, Apache-2.0, speaker `Ryan`) across `onboarding/`, `calm/`, `chill/`, `reactions/` (including 9 rare Easter-egg taps), and `situational/`, with non-repeat multi-take rotation, Physics-context guard on Chill lecture quips, per-line `KaiExpression` mapping, and manifest amplitude envelopes driving `KaiMechanicalCompanion`; 8 bundled React Bits Sound Lab WAV cues (`Felt`, `Notch`, `Crest`, `Summit`, `Drawer`, `Advance`, `Dawn`, `Lantern`; global tab navigation is silent).
 
 ---
 

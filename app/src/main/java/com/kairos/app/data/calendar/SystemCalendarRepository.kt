@@ -231,16 +231,24 @@ class SystemCalendarRepository(private val context: Context) {
             put(CalendarContract.Events.ALL_DAY, if (allDay) 1 else 0)
             put(CalendarContract.Events.EVENT_TIMEZONE, if (allDay) "UTC" else TimeZone.getDefault().id)
         }
-        val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
-        uri?.lastPathSegment?.toLongOrNull()
+        return@withContext try {
+            val uri = context.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
+            uri?.lastPathSegment?.toLongOrNull()
+        } catch (_: SecurityException) {
+            null
+        }
     }
 
     suspend fun deleteEvent(eventId: Long): Boolean = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) return@withContext false
-        val deleteUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-        val rows = context.contentResolver.delete(deleteUri, null, null)
-        // Also request immediate sync hint
-        context.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null, ContentResolver.NOTIFY_SYNC_TO_NETWORK)
-        rows > 0
+        return@withContext try {
+            val deleteUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+            val rows = context.contentResolver.delete(deleteUri, null, null)
+            // Also request immediate sync hint
+            context.contentResolver.notifyChange(CalendarContract.Events.CONTENT_URI, null, ContentResolver.NOTIFY_SYNC_TO_NETWORK)
+            rows > 0
+        } catch (_: SecurityException) {
+            false
+        }
     }
 }

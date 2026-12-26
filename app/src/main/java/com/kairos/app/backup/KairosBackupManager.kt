@@ -78,7 +78,7 @@ object KairosBackupManager {
     const val MAX_SUPPORTED_SCHEMA = 10
     private const val MAX_ARCHIVE_BYTES = 512L * 1024L * 1024L
     private const val MAX_UNCOMPRESSED_BYTES = 768L * 1024L * 1024L
-    private const val WIDGET_PREFS_NAME = "kairos_widget_prefs"
+    private const val WIDGET_PREFS_NAME = com.kairos.app.widget.CalendarWidgetProvider.PREFS_NAME
 
     private val OS_CAVEATS = listOf(
         "OS-managed permissions (Overlay, Notification Listener, Calendar, Notifications) must be granted again on a fresh install.",
@@ -289,11 +289,15 @@ object KairosBackupManager {
             }
         }
 
-        // Optional local profile photo
+        // Optional local profile photo (must resolve canonically inside filesDir/profile_media)
         val profilePhotoPath = findPreferenceString(prefsJson, UserPreferencesRepository.Keys.PROFILE_PHOTO_PATH.name)
         if (profilePhotoPath.isNotBlank()) {
-            val photoFile = File(profilePhotoPath)
-            if (photoFile.exists() && photoFile.isFile) {
+            val profileRoot = File(context.filesDir, "profile_media").canonicalFile
+            val photoFile = runCatching { File(profilePhotoPath).canonicalFile }.getOrNull()
+            if (photoFile != null &&
+                photoFile.path.startsWith(profileRoot.path + File.separator) &&
+                photoFile.exists() && photoFile.isFile
+            ) {
                 attachmentFiles += BackupAttachmentRecord(
                     archivePath = "attachments/profile/${photoFile.name}",
                     originalRelativePath = photoFile.name,
@@ -436,6 +440,18 @@ object KairosBackupManager {
                             val id = rows.getJSONObject(i).getString("id")
                             require(id.isNotBlank() && ids.add(id)) { "Duplicate or empty record ID in $table" }
                         }
+                        if (table == "local_resources") {
+                            for (i in 0 until rows.length()) {
+                                val row = rows.getJSONObject(i)
+                                val webUrl = row.optString("webUrl", "")
+                                val rel = row.optString("relativePath", "")
+                                if (webUrl.isBlank() && rel.isNotBlank()) {
+                                    require(rel.matches(Regex("[^/\\\\]+")) && rel != "." && rel != "..") {
+                                        "Invalid local resource relativePath in backup"
+                                    }
+                                }
+                            }
+                        }
                         if (formatVersion >= 2) require(declared.has(table)) { "Missing record count in $table" }
                     }
                 }
@@ -568,9 +584,7 @@ object KairosBackupManager {
                 src.copyTo(dest, overwrite = true)
                 restoredPhotoAbs = dest.absolutePath
             }
-            if (restoredPhotoAbs.isNotBlank()) {
-                updatePreferenceString(prefsJson, UserPreferencesRepository.Keys.PROFILE_PHOTO_PATH.name, restoredPhotoAbs)
-            }
+            updatePreferenceString(prefsJson, UserPreferencesRepository.Keys.PROFILE_PHOTO_PATH.name, restoredPhotoAbs)
 
             // 3. Restore DataStore & Widget SharedPreferences
             prefsRepo.restoreFromTypedSnapshot(prefsJson)

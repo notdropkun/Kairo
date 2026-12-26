@@ -7,7 +7,7 @@
 ## Core Modules
 1. **Onboarding, Kai Companion & Offline Voice:**
    - Pure `#000000` living ASCII `"Hello / there."` greeting -> 4-part progressive mechanical Kai assembly -> Dawn awakening -> optional 7-stop Spotlight Guided Tour (replayable from Settings).
-   - `KairoVoiceGuide` serves 59 bundled MP3 clips offline alongside 8 bundled Sound Lab cues in `KairosSoundEngine`.
+   - `KairoVoiceGuide` serves 228 bundled Apache-2.0 OGG Opus clips (`Qwen3-TTS-12Hz-1.7B-CustomVoice`, speaker `Ryan`) offline with non-repeat rotation, situational triggers, expression syncing, and amplitude reactivity alongside 8 bundled Sound Lab cues in `KairosSoundEngine`.
 2. **Home Cockpit (`HomeScreen`):**
    - Dark Titanium Sapphire workspace, Timefold header, draggable dock, interactive Kai companion, nearest-exam countdown, 5-day selector strip, `Today's study plan` shortcut, dismissible `Continue studying` card, and daily rotating ASCII artwork.
 3. **Focus, Floating YouTube Pill & Study Day Replay (`FocusScreen`, `HistoryScreen`):**

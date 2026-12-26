@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/notdropkun/Kairo/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v1.0.0_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.0.0 APK" />
+    <img src="https://img.shields.io/badge/Download-v1.1.0_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.1.0 APK" />
   </a>
   <img src="https://img.shields.io/badge/Android-10%E2%80%9317_(API_29%E2%80%9337)-34A87F?style=for-the-badge&labelColor=101115" alt="Android 10 to 17" />
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-A5CAFF?style=for-the-badge&labelColor=101115&logo=kotlin&logoColor=A5CAFF" alt="Kotlin and Jetpack Compose" />
@@ -105,7 +105,7 @@ Download the signed release APK from [GitHub Releases](https://github.com/notdro
 | Item | Status | Reason |
 | :--- | :--- | :--- |
 | Android source, XML layouts, widgets | Included | Core open-source application under `app/src/` |
-| Bundled offline SFX, fonts, icons, voice MP3s | Included | Ready-to-build offline media in `app/src/main/res/` and `assets/` |
+| Bundled offline SFX, fonts, icons, voice OGGs | Included | Ready-to-build offline media in `app/src/main/res/` and `assets/` |
 | Exported Room schemas (`1.json`–`10.json`) | Included | Reproducible database migrations and verification |
 | Release signing keystore (`release/`) | Excluded | Private signing credentials stay local and in CI secrets |
 | `local.properties` and build outputs (`build/`) | Excluded | Machine-specific Android SDK paths and generated artifacts |
@@ -114,13 +114,13 @@ Download the signed release APK from [GitHub Releases](https://github.com/notdro
 
 ```powershell
 # Install signed release APK (Android 10 / API 29 or newer)
-adb install -r Kairo-v1.0.0.apk
+adb install -r Kairo-v1.1.0.apk
 ```
 
-Verify the download checksum against `SHA256SUMS.txt` attached to each release before sideloading:
+Verify the download checksum against `SHA256SUMS.txt` or the release notes before sideloading:
 
 ```powershell
-certutil -hashfile Kairo-v1.0.0.apk SHA256
+certutil -hashfile Kairo-v1.1.0.apk SHA256
 ```
 
 ---
@@ -156,7 +156,7 @@ certutil -hashfile Kairo-v1.0.0.apk SHA256
 ### Commands
 
 ```powershell
-# Run JVM unit tests (56 tests)
+# Run JVM unit tests (57 tests)
 .\gradlew.bat :app:testDebugUnitTest --no-daemon
 
 # Run Android Lint (expects 0 errors)
@@ -223,7 +223,7 @@ Kairo/
 | :--- | :--- |
 | Floating YouTube Pill does not start tracking | Grant both **Display over other apps** and **Notification access** in Settings → Calendars & Permissions |
 | Today's calendar highlight differs after midnight | Kairo groups study logs by the `04:00` study-day boundary while Calendar highlights the civil date |
-| Installing a release APK fails over an older test build | Uninstall the debug/test package first (`adb uninstall com.kairos.app`) before installing `v1.0.0` |
+| Installing a release APK fails over an older test build | Uninstall the debug/test package first (`adb uninstall com.kairos.app`) before installing `v1.1.0` |
 | Gradle fails looking for keystore | Copy your signing config into `release/keystore.properties` or set `ANDROID_KEYSTORE_*` environment variables |
 
 ---

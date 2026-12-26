@@ -13,5 +13,6 @@ release/
 *.iml
 *.rar
 build_*.log
-AGENTS.md
 .freebuff/
+tools/voice/wav_raw/
+tools/voice/*.zip

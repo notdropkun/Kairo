@@ -17,6 +17,7 @@ fun KairoCompanionBot(
     mood: KairoMood = KairoMood.AUTO,
     isExcited: Boolean = false,
     isSpeaking: Boolean = false,
+    speakingAmplitude: Float = 0f,
     pointBiasX: Float = 0f,
     size: Dp = 196.dp,
     onTap: (() -> Unit)? = null,
@@ -25,7 +26,7 @@ fun KairoCompanionBot(
     KaiMechanicalCompanion(
         modifier = modifier, size = size,
         expression = if (isExcited) KaiExpression.HAPPY else KaiExpression.NEUTRAL,
-        isSpeaking = isSpeaking, gazeBiasX = pointBiasX,
+        isSpeaking = isSpeaking, speakingAmplitude = speakingAmplitude, gazeBiasX = pointBiasX,
         onTapReaction = onTap?.let { callback -> { _ -> callback() } }
     )
 }

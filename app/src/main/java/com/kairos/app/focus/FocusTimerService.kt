@@ -2,6 +2,7 @@ package com.kairos.app.focus
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
+import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -102,14 +103,25 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
             }
             else -> {
                 val notification = buildFocusNotification(coordinator.state.value)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(
-                        NOTIF_ID,
-                        notification,
-                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                    )
-                } else {
-                    startForeground(NOTIF_ID, notification)
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        startForeground(
+                            NOTIF_ID,
+                            notification,
+                            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+                        )
+                    } else {
+                        startForeground(NOTIF_ID, notification)
+                    }
+                } catch (_: SecurityException) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                } catch (e: RuntimeException) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is ForegroundServiceStartNotAllowedException) {
+                        stopSelf()
+                        return START_NOT_STICKY
+                    }
+                    throw e
                 }
             }
         }
@@ -143,7 +155,11 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
                 val now = SystemClock.elapsedRealtime()
                 if (now - lastNotificationUpdateMs >= 1000L || state.phase != FocusPhase.FOCUSING) {
                     lastNotificationUpdateMs = now
-                    notificationManager.notify(NOTIF_ID, buildFocusNotification(state))
+                    try {
+                        notificationManager.notify(NOTIF_ID, buildFocusNotification(state))
+                    } catch (_: SecurityException) {
+                        // Notification permission may have been revoked while running
+                    }
                 }
 
                 if (Settings.canDrawOverlays(this@FocusTimerService)) {
@@ -564,13 +580,22 @@ private class SmoothDragOverlayHost(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val dm = resources.displayMetrics
+        val (minY, bottomInset) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val insets = windowManager.currentWindowMetrics.windowInsets
+                .getInsetsIgnoringVisibility(
+                    android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout()
+                )
+            insets.top to insets.bottom
+        } else {
+            (24 * dm.density).roundToInt() to 0
+        }
         val maxX = (dm.widthPixels - width.coerceAtLeast(180)).coerceAtLeast(0)
-        val maxY = (dm.heightPixels - height.coerceAtLeast(120)).coerceAtLeast(0)
+        val maxY = (dm.heightPixels - bottomInset - height.coerceAtLeast(120)).coerceAtLeast(minY)
 
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 layoutParams.x = (startX + (event.rawX - downRawX).roundToInt()).coerceIn(0, maxX)
-                layoutParams.y = (startY + (event.rawY - downRawY).roundToInt()).coerceIn(24, maxY)
+                layoutParams.y = (startY + (event.rawY - downRawY).roundToInt()).coerceIn(minY, maxY)
                 runCatching { windowManager.updateViewLayout(this, layoutParams) }
                 return true
             }

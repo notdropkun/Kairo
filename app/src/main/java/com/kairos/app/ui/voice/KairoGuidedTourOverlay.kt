@@ -164,6 +164,7 @@ internal fun KairoGuidedTourOverlay(
     val reducedMotion = rememberReducedMotion()
     val guide = remember(context) { KairoVoiceGuide(context) }
     val isSpeaking by guide.isSpeaking.collectAsState()
+    val speakingAmplitude by guide.speakingAmplitude.collectAsState()
     val navigate by rememberUpdatedState(onNavigateStop)
     val finish by rememberUpdatedState(onFinishTour)
 
@@ -314,6 +315,7 @@ internal fun KairoGuidedTourOverlay(
             size = with(density) { kaiSize.toDp() },
             expression = stop.expression,
             isSpeaking = isSpeaking,
+            speakingAmplitude = speakingAmplitude,
             gazeBiasX = if (index % 2 == 0) -0.35f else 0.35f,
             gazeBiasY = 0.13f,
             reducedMotion = reducedMotion || landing,

@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -202,10 +203,12 @@ fun SettingsOverlayV2(
         else dismissSmoothly()
     }
 
-    fun lensShape(fraction: Float, rootOrigin: Offset): Shape =
+    val lensShape = remember(reducedMotion, gearBounds) {
         object : Shape {
             override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
                 if (reducedMotion) return Outline.Rectangle(Rect(Offset.Zero, size))
+                val fraction = progress.value
+                val rootOrigin = origin
                 val start = gearBounds?.translate(-rootOrigin) ?: Rect(size.width - 72f, 24f, size.width - 24f, 72f)
                 val rect = Rect(
                     start.left * (1 - fraction), start.top * (1 - fraction),
@@ -215,8 +218,12 @@ fun SettingsOverlayV2(
                 return Outline.Rounded(RoundRect(rect, CornerRadius(start.width * .5f * (1 - fraction))))
             }
         }
+    }
+    val showGlassSample by remember(reducedMotion) {
+        androidx.compose.runtime.derivedStateOf { !reducedMotion && progress.value in .001f..0.97f }
+    }
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }
-        .graphicsLayer { shape = lensShape(progress.value, origin); clip = true }
+        .graphicsLayer { shape = lensShape; clip = true }
         .drawWithCache {
             val rim = Stroke(1.dp.toPx())
             onDrawWithContent {
@@ -227,13 +234,13 @@ fun SettingsOverlayV2(
             }
         }
     ) {
-        if (!reducedMotion && progress.value in .001f..0.97f) {
+        if (showGlassSample) {
             KairoGlassSample(Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (reducedMotion) 1f else .38f + progress.value * .62f }
             .background(colors.background))
         Column(Modifier.fillMaxSize().graphicsLayer { alpha = ((progress.value - .42f) / .58f).coerceIn(0f, 1f) }
-            .statusBarsPadding().navigationBarsPadding().padding(horizontal = 23.dp)) {
+            .statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 23.dp)) {
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (activeSection != SettingsPanelSection.ROOT) {
                     IconButton(onClick = { activeSection = SettingsPanelSection.ROOT }) {

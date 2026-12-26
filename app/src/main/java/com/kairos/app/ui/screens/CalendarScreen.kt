@@ -234,83 +234,102 @@ fun CalendarScreen(
 
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     fun time(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(timeFormatter)
-    val calendarsById = state.writableCalendars.associateBy { it.id }
+    val calendarsById = remember(state.writableCalendars) { state.writableCalendars.associateBy { it.id } }
     fun rank(id: Long): Int = calendarsById[id]?.let { state.preferences.calendarPriorities[it.priorityKey] }
         ?: state.preferences.calendarPriorityDefault
-    val paperNames = state.subjectPapers.map { it.paper.name }.toSet()
-    val revisionEventIds = state.revisionBlocks.mapNotNull { it.calendarEventId }.toSet()
-    val agenda = buildList {
-        state.subjectPapers.filter { it.paper.examDateTimeMs > 0L }.forEach { exam ->
-            val start = exam.paper.examDateTimeMs
-            val day = date(start)
-            val isDateOnly = Instant.ofEpochMilli(start).atZone(zone).toLocalTime() == java.time.LocalTime.MIDNIGHT
-            add(AgendaEntry("exam_${exam.paper.id}", start, day, day, if (isDateOnly) "Exam" else time(start),
-                exam.paper.name, exam.examGroupTitle, Color(exam.examColorHex), exam.paper.priority, exam = true))
-        }
-        state.revisionBlocks.forEach { rev ->
-            val day = date(rev.scheduledAtMs)
-            add(AgendaEntry("revision_${rev.id}", rev.scheduledAtMs, day, day, time(rev.scheduledAtMs),
-                rev.topicTitle, "Scheduled revision", paperColors[rev.subjectPaperId] ?: colors.gold, 2,
-                revision = true, completed = rev.isCompleted, onAction = { onToggleRevision(rev) }))
-        }
-        localOnlyEvents.forEach { ev ->
-            val last = (ev.endMs - 1).coerceAtLeast(ev.startMs)
-            add(AgendaEntry("local_${ev.id}", ev.startMs, date(ev.startMs), date(last), time(ev.startMs),
-                ev.localEventTitle, time(ev.endMs), CalendarGridMath.priorityColor(ev.priority), ev.priority,
-                onDelete = { onDeleteLocalCalendarEvent(ev.id) }))
-        }
-        val externalDeduplicated = state.calendarEvents
-            .filterNot { ev ->
-                ev.eventId in revisionEventIds || (
-                    ev.description.startsWith("CBSE main theory examination") &&
-                        ev.title.removePrefix("Exam: ") in paperNames
-                    )
+    val agenda = remember(
+        state.subjectPapers,
+        state.revisionBlocks,
+        localOnlyEvents,
+        state.calendarEvents,
+        calendarsById,
+        state.preferences.calendarPriorities,
+        state.preferences.calendarPriorityDefault,
+        overrideByExternalId,
+        paperColors,
+        colors.gold,
+        colors.accent,
+        zone
+    ) {
+        val paperNames = state.subjectPapers.map { it.paper.name }.toSet()
+        val revisionEventIds = state.revisionBlocks.mapNotNull { it.calendarEventId }.toSet()
+        buildList {
+            state.subjectPapers.filter { it.paper.examDateTimeMs > 0L }.forEach { exam ->
+                val start = exam.paper.examDateTimeMs
+                val day = date(start)
+                val isDateOnly = Instant.ofEpochMilli(start).atZone(zone).toLocalTime() == java.time.LocalTime.MIDNIGHT
+                add(AgendaEntry("exam_${exam.paper.id}", start, day, day, if (isDateOnly) "Exam" else time(start),
+                    exam.paper.name, exam.examGroupTitle, Color(exam.examColorHex), exam.paper.priority, exam = true))
             }
-            .sortedWith(
-                compareByDescending<com.kairos.app.data.calendar.SystemCalendarEvent> {
-                    calendarsById[it.calendarId]?.isWritable == true
-                }.thenByDescending { ev ->
-                    overrideByExternalId[ev.eventId]?.priority ?: rank(ev.calendarId)
-                }.thenBy { it.startMs }.thenBy { it.eventId }
-            )
-            .distinctBy { ev ->
-                listOf(
-                    ev.title.trim().lowercase(Locale.US),
-                    ev.startDateIn(zone).toString(),
-                    ev.endDateInclusiveIn(zone).toString(),
-                    ev.allDay.toString()
-                ).joinToString("|")
+            state.revisionBlocks.forEach { rev ->
+                val day = date(rev.scheduledAtMs)
+                add(AgendaEntry("revision_${rev.id}", rev.scheduledAtMs, day, day, time(rev.scheduledAtMs),
+                    rev.topicTitle, "Scheduled revision", paperColors[rev.subjectPaperId] ?: colors.gold, 2,
+                    revision = true, completed = rev.isCompleted, onAction = { onToggleRevision(rev) }))
             }
-        externalDeduplicated.forEach { ev ->
-            val override = overrideByExternalId[ev.eventId]
-            val priority = override?.priority ?: rank(ev.calendarId)
-            add(AgendaEntry("external_${ev.eventId}_${ev.startMs}", ev.startMs, ev.startDateIn(zone),
-                ev.endDateInclusiveIn(zone), if (ev.allDay) "All day" else time(ev.startMs), ev.title,
-                ev.calendarName, if (ev.displayColor != 0) Color(ev.displayColor) else colors.accent, priority,
-                onAction = {
-                    onSetEventPriorityOverride(ev.eventId, override?.id, ev.title, ev.description,
-                        ev.startMs, ev.endMs, ev.calendarId, priority % 3 + 1)
-                },
-                onDelete = { onDeleteCalendarEvent(ev.eventId) }.takeIf { calendarsById[ev.calendarId]?.isWritable == true }))
-        }
-    }.sortedWith(compareBy(AgendaEntry::startMs, AgendaEntry::key))
-    val selectedAgenda = agenda.filter { state.selectedDate in it.startDate..it.endDate }
-    val markersByDate = buildMap {
-        val monthStart = state.visibleMonth.atDay(1)
-        val monthEnd = state.visibleMonth.atEndOfMonth()
-        agenda.filterNot { it.completed }.sortedByDescending { it.priority }.forEach { row ->
-            var day = maxOf(row.startDate, monthStart)
-            val end = minOf(row.endDate, monthEnd)
-            while (day <= end) {
-                val markers = get(day) ?: DayColorMarkers()
-                put(day, markers.copy(
-                    examColor = markers.examColor ?: row.color.takeIf { row.exam },
-                    revisionColor = markers.revisionColor ?: row.color.takeIf { row.revision },
-                    eventColors = if (!row.exam && !row.revision && row.color !in markers.eventColors &&
-                        markers.eventColors.size < 3) markers.eventColors + row.color else markers.eventColors,
-                    winner = markers.winner ?: row.color
-                ))
-                day = day.plusDays(1)
+            localOnlyEvents.forEach { ev ->
+                val last = (ev.endMs - 1).coerceAtLeast(ev.startMs)
+                add(AgendaEntry("local_${ev.id}", ev.startMs, date(ev.startMs), date(last), time(ev.startMs),
+                    ev.localEventTitle, time(ev.endMs), CalendarGridMath.priorityColor(ev.priority), ev.priority,
+                    onDelete = { onDeleteLocalCalendarEvent(ev.id) }))
+            }
+            val externalDeduplicated = state.calendarEvents
+                .filterNot { ev ->
+                    ev.eventId in revisionEventIds || (
+                        ev.description.startsWith("CBSE main theory examination") &&
+                            ev.title.removePrefix("Exam: ") in paperNames
+                        )
+                }
+                .sortedWith(
+                    compareByDescending<com.kairos.app.data.calendar.SystemCalendarEvent> {
+                        calendarsById[it.calendarId]?.isWritable == true
+                    }.thenByDescending { ev ->
+                        overrideByExternalId[ev.eventId]?.priority ?: rank(ev.calendarId)
+                    }.thenBy { it.startMs }.thenBy { it.eventId }
+                )
+                .distinctBy { ev ->
+                    listOf(
+                        ev.title.trim().lowercase(Locale.US),
+                        ev.startDateIn(zone).toString(),
+                        ev.endDateInclusiveIn(zone).toString(),
+                        ev.allDay.toString()
+                    ).joinToString("|")
+                }
+            externalDeduplicated.forEach { ev ->
+                val override = overrideByExternalId[ev.eventId]
+                val priority = override?.priority ?: rank(ev.calendarId)
+                add(AgendaEntry("external_${ev.eventId}_${ev.startMs}", ev.startMs, ev.startDateIn(zone),
+                    ev.endDateInclusiveIn(zone), if (ev.allDay) "All day" else time(ev.startMs), ev.title,
+                    ev.calendarName, if (ev.displayColor != 0) Color(ev.displayColor) else colors.accent, priority,
+                    onAction = {
+                        onSetEventPriorityOverride(ev.eventId, override?.id, ev.title, ev.description,
+                            ev.startMs, ev.endMs, ev.calendarId, priority % 3 + 1)
+                    },
+                    onDelete = { onDeleteCalendarEvent(ev.eventId) }.takeIf { calendarsById[ev.calendarId]?.isWritable == true }))
+            }
+        }.sortedWith(compareBy(AgendaEntry::startMs, AgendaEntry::key))
+    }
+    val selectedAgenda = remember(agenda, state.selectedDate) {
+        agenda.filter { state.selectedDate in it.startDate..it.endDate }
+    }
+    val markersByDate = remember(agenda, state.visibleMonth) {
+        buildMap {
+            val monthStart = state.visibleMonth.atDay(1)
+            val monthEnd = state.visibleMonth.atEndOfMonth()
+            agenda.filterNot { it.completed }.sortedByDescending { it.priority }.forEach { row ->
+                var day = maxOf(row.startDate, monthStart)
+                val end = minOf(row.endDate, monthEnd)
+                while (day <= end) {
+                    val markers = get(day) ?: DayColorMarkers()
+                    put(day, markers.copy(
+                        examColor = markers.examColor ?: row.color.takeIf { row.exam },
+                        revisionColor = markers.revisionColor ?: row.color.takeIf { row.revision },
+                        eventColors = if (!row.exam && !row.revision && row.color !in markers.eventColors &&
+                            markers.eventColors.size < 3) markers.eventColors + row.color else markers.eventColors,
+                        winner = markers.winner ?: row.color
+                    ))
+                    day = day.plusDays(1)
+                }
             }
         }
     }
@@ -904,7 +923,10 @@ fun CalendarScreen(
             onDismissRequest = { showAddEventDialog = false },
             title = { Text("Add Study Event (${state.selectedDate})", color = Kairos2Tokens.OffWhite) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },

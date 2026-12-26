@@ -64,6 +64,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -136,25 +137,30 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         super.onCreate(savedInstanceState)
-        handleIncomingIntent(intent)
+        if (savedInstanceState == null) {
+            handleIncomingIntent(intent)
+        }
         // Keep home-screen widgets in sync with the current theme/build whenever the app opens
         KairosWidgetUpdater.refreshAll(this)
 
         setContent {
-            val loadedPrefs by viewModel.loadedPreferences.collectAsState()
-            val resolvedRoute by viewModel.startupRoute.collectAsState()
+            val loadedPrefs by viewModel.loadedPreferences.collectAsStateWithLifecycle()
+            val resolvedRoute by viewModel.startupRoute.collectAsStateWithLifecycle()
             // A quick DataStore emission must not remove the approved startup mark
             // before its first frame. Configuration recreation skips the launch-only motion.
             var compileRailFinished by remember { mutableStateOf(savedInstanceState != null) }
             val startupRoute = if (compileRailFinished) resolvedRoute else StartupRoute.LOADING
-            val rawState by viewModel.uiState.collectAsState()
+            val rawState by viewModel.uiState.collectAsStateWithLifecycle()
             val state = remember(rawState, loadedPrefs) {
                 if (loadedPrefs != null) rawState.copy(preferences = loadedPrefs!!) else rawState
             }
-            val toast by viewModel.toastMessage.collectAsState()
-            val backupPreview by viewModel.backupPreview.collectAsState()
-            val backupInFlight by viewModel.backupInFlight.collectAsState()
+            val toast by viewModel.toastMessage.collectAsStateWithLifecycle()
+            val backupPreview by viewModel.backupPreview.collectAsStateWithLifecycle()
+            val backupInFlight by viewModel.backupInFlight.collectAsStateWithLifecycle()
             val isDark = state.preferences.themeMode == ThemeMode.DARK
             val tourActive = startupRoute == StartupRoute.MAIN && !state.preferences.hasCompletedTour
             val tourAnchors = remember { KaiTourAnchors() }
@@ -179,11 +185,8 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(isDark, startupRoute, loadedPrefs == null) {
                 if (loadedPrefs == null) return@LaunchedEffect
-                val style = if (isDark || startupRoute == StartupRoute.INTRO) {
-                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
-                } else {
-                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-                }
+                // Primary screens render on hardcoded dark Graphite (#101115), so keep light bar icons
+                val style = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
 

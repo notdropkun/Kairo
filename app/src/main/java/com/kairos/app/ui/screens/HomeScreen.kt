@@ -151,9 +151,9 @@ fun HomeScreen(
 
     val voiceGuide = remember(context) { KairoVoiceGuide(context) }
     val isSpeaking by voiceGuide.isSpeaking.collectAsState()
+    val speakingAmplitude by voiceGuide.speakingAmplitude.collectAsState()
     var reactionMessage by remember { mutableStateOf<String?>(null) }
     var reactionExpression by remember { mutableStateOf(KaiExpression.NEUTRAL) }
-    var quipCycle by remember { mutableIntStateOf(0) }
     var lastTapElapsedMs by remember { mutableLongStateOf(0L) }
     var captionId by remember { mutableIntStateOf(0) }
 
@@ -192,10 +192,22 @@ fun HomeScreen(
             state.focusState.phase == FocusPhase.IDLE
         ) {
             autoGreeted = true
-            val opener = KairoVoiceLinesCatalog.clipForEvent(
-                KaiVoiceEvent.HOME_READY,
-                state.preferences.kaiVoicePack
-            )
+            val hour = java.time.LocalTime.now(zone).hour
+            val opener = when {
+                hour < 5 -> com.kairos.app.ui.voice.KairoVoiceLinesCatalog.situationalLine(
+                    com.kairos.app.ui.voice.KaiSituationalEvent.LATE_NIGHT,
+                    state.preferences.kaiVoicePack
+                )
+                hour in 5..10 -> com.kairos.app.ui.voice.KairoVoiceLinesCatalog.situationalLine(
+                    com.kairos.app.ui.voice.KaiSituationalEvent.MORNING_FRESH,
+                    state.preferences.kaiVoicePack
+                )
+                else -> KairoVoiceLinesCatalog.clipForEvent(
+                    KaiVoiceEvent.HOME_READY,
+                    state.preferences.kaiVoicePack
+                )
+            }
+            reactionExpression = opener.expression
             narrate(opener)
         }
     }
@@ -285,6 +297,7 @@ fun HomeScreen(
                                 assembledParts = 4,
                                 awakeningActive = false,
                                 isSpeaking = isSpeaking,
+                                speakingAmplitude = speakingAmplitude,
                                 gazeBiasX = gazeBiasX,
                                 gazeBiasY = 0.08f,
                                 reducedMotion = reducedMotion,
@@ -294,8 +307,8 @@ fun HomeScreen(
                                     lastTapElapsedMs = now
                                     onPlaySfx(KairosSfxEvent.GENERAL_TAP)
                                     if (state.preferences.kaiReactionsEnabled) {
-                                        reactionExpression = reaction.expression
-                                        val reactionClip = KairoVoiceLinesCatalog.reactionForIndex(quipCycle++)
+                                        val reactionClip = KairoVoiceLinesCatalog.nextReactionLine(reaction)
+                                        reactionExpression = reactionClip.expression
                                         narrate(reactionClip)
                                     }
                                 }
