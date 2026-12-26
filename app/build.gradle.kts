@@ -22,11 +22,11 @@ android {
     sourceSets.getByName("androidTest").assets.srcDir("schemas")
 
     defaultConfig {
-        applicationId = "com.kairos.app"
+        applicationId = "dev.notdropkun.kairo"
         minSdk = 29
         targetSdk = 37
         versionCode = 3
-        versionName = "1.2.0"
+        versionName = "1.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "ELEVENLABS_API_KEY", "\"$elevenLabsDefaultKey\"")
     }

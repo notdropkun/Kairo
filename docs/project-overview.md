@@ -1,6 +1,6 @@
 # Kairo — Project Overview (`1.0.0`)
 
-- **Project Name:** Kairo / Kairos (`com.kairos.app`)
+- **Project Name:** Kairo / Kairos (`dev.notdropkun.kairo`)
 - **Platform:** Native Android APK (Kotlin + Jetpack Compose + Material 3 + Room SQLite v10, `minSdk 29` / `compileSdk 37` / `targetSdk 37`, offline-first with `INTERNET` removed)
 - **Target Audience:** Students (CBSE Class X & XII, JEE Main, NEET UG, University & Self-Paced Learners)
 

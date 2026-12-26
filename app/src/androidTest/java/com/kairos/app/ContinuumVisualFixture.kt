@@ -24,7 +24,7 @@ class ContinuumVisualFixture {
     fun populateEmptyReviewApp(): Unit = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("continuumVisualFixture") == "true")
         val app = ApplicationProvider.getApplicationContext<KairosApplication>()
-        check(app.packageName == "com.kairos.app.review2")
+        check(app.packageName == "dev.notdropkun.kairo.review2")
         val zone = ZoneId.of("America/New_York")
         val today = LocalDate.now(zone)
         val dao = app.container.dao
