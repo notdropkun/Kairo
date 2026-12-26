@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/notdropkun/Kairo/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v1.1.1_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.1.1 APK" />
+    <img src="https://img.shields.io/badge/Download-v1.2.1_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.2.1 APK" />
   </a>
   <img src="https://img.shields.io/badge/Android-10%E2%80%9317_(API_29%E2%80%9337)-34A87F?style=for-the-badge&labelColor=101115" alt="Android 10 to 17" />
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-A5CAFF?style=for-the-badge&labelColor=101115&logo=kotlin&logoColor=A5CAFF" alt="Kotlin and Jetpack Compose" />
@@ -114,13 +114,13 @@ Download the signed release APK from [GitHub Releases](https://github.com/notdro
 
 ```powershell
 # Install signed release APK (Android 10 / API 29 or newer)
-adb install -r Kairo-v1.1.1.apk
+adb install -r Kairo-v1.2.1.apk
 ```
 
 Verify the download checksum against `SHA256SUMS.txt` or the release notes before sideloading:
 
 ```powershell
-certutil -hashfile Kairo-v1.1.1.apk SHA256
+certutil -hashfile Kairo-v1.2.1.apk SHA256
 ```
 
 ---
@@ -223,7 +223,7 @@ Kairo/
 | :--- | :--- |
 | Floating YouTube Pill does not start tracking | Grant both **Display over other apps** and **Notification access** in Settings → Calendars & Permissions |
 | Today's calendar highlight differs after midnight | Kairo groups study logs by the `04:00` study-day boundary while Calendar highlights the civil date |
-| Installing a release APK fails over an older test build | Uninstall the debug/test package first (`adb uninstall dev.notdropkun.kairo`) before installing `v1.1.1` |
+| Installing a release APK fails over an older test build | Uninstall the debug/test package first (`adb uninstall dev.notdropkun.kairo`) before installing `v1.2.1` |
 | Gradle fails looking for keystore | Copy your signing config into `release/keystore.properties` or set `ANDROID_KEYSTORE_*` environment variables |
 
 ---
