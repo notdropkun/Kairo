@@ -2,6 +2,12 @@
 
 All notable releases of **Kairo** are documented here.
 
+## [1.2.1] — 2026-12-26
+
+### Changed
+- **Version bump (`versionCode = 4`):** Ships the full `1.2.0` feature set (in-app updater, compact adaptive Calendar, exam ↔ calendar sync, Kai roasts, expanded palettes, scheduled auto-backup) under the new `dev.notdropkun.kairo` package ID.
+- **Install note:** Builds still using the old `com.kairos.app` package ID must be uninstalled first before installing `v1.2.1`.
+
 ## [1.1.1] — 2026-12-26
 
 ### Changed
