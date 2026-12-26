@@ -900,12 +900,12 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             if (pinToCalendar && calendarRepo.hasCalendarPermission()) {
-                val cal = calendarRepo.getWritableCalendars().firstOrNull { it.isWritable }
+                val cal = resolveTargetExamCalendar()
                 if (cal != null) {
                     calendarRepo.insertEvent(
                         calendarId = cal.id,
                         title = "Exam: ${paper.name}",
-                        description = "${group.title} • Added by Kairos",
+                        description = "${group.title} • Added by Kairo",
                         startMs = examDateEpochMs,
                         endMs = examDateEpochMs + 3 * 3600_000L
                     )
@@ -1033,7 +1033,7 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
                     val scheduledMs = milestoneDate.atTime(18, 30).atZone(zone).toInstant().toEpochMilli()
                     var calEventId: Long? = null
                     if (pinToCalendar && calendarRepo.hasCalendarPermission()) {
-                        val writable = calendarRepo.getWritableCalendars().firstOrNull { it.isWritable }
+                        val writable = resolveTargetExamCalendar()
                         if (writable != null) {
                             calEventId = calendarRepo.insertEvent(
                                 calendarId = writable.id,
@@ -1058,7 +1058,7 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             }
 
             if (pinToCalendar && calendarRepo.hasCalendarPermission()) {
-                val cal = calendarRepo.getWritableCalendars().firstOrNull { it.isWritable }
+                val cal = resolveTargetExamCalendar()
                 if (cal != null) {
                     if (isCbse) {
                         // All-day planning marker uses the official civil date, without
@@ -1216,7 +1216,7 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             var totalChapters = 0
 
             val writableCal = if (pinToCalendar && calendarRepo.hasCalendarPermission()) {
-                calendarRepo.getWritableCalendars().firstOrNull { it.isWritable }
+                resolveTargetExamCalendar()
             } else null
 
             grouped.forEach { (groupTitle, groupItems) ->
@@ -1287,7 +1287,7 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
 
             var calEventId: Long? = null
             if (calendarRepo.hasCalendarPermission()) {
-                val writable = calendarRepo.getWritableCalendars().firstOrNull { it.isWritable }
+                val writable = resolveTargetExamCalendar()
                 if (writable != null) {
                     calEventId = calendarRepo.insertEvent(
                         calendarId = writable.id,
@@ -1401,6 +1401,93 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
         if (!enabled) com.kairos.app.notifications.KairosReminderScheduler.cancelRevisionNotification(getApplication())
     }
     fun setInactivityReminderEnabled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setInactivityReminderEnabled(enabled) }
+    fun setExamCalendarId(calendarId: Long) = viewModelScope.launch {
+        prefsRepo.setExamCalendarId(calendarId)
+        refreshWidgets()
+    }
+    fun setAutoBackupDestination(uri: String) = viewModelScope.launch {
+        prefsRepo.setAutoBackupDestination(uri)
+        showToast("Auto-backup destination saved")
+    }
+    fun setAutoBackupFrequency(freq: com.kairos.app.data.preferences.AutoBackupFrequency) = viewModelScope.launch {
+        prefsRepo.setAutoBackupFrequency(freq)
+        if (freq != com.kairos.app.data.preferences.AutoBackupFrequency.OFF) {
+            com.kairos.app.notifications.KairosReminderScheduler.scheduleDailyCheck(getApplication())
+        }
+    }
+    fun runAutoBackupNow() = viewModelScope.launch {
+        val status = com.kairos.app.notifications.KairosReminderScheduler.runAutoBackupIfDue(
+            getApplication(), force = true
+        )
+        showToast(status)
+    }
+
+    private suspend fun resolveTargetExamCalendar(): com.kairos.app.data.calendar.SystemCalendarAccount? {
+        val writable = calendarRepo.getWritableCalendars().filter { it.isWritable }
+        if (writable.isEmpty()) return null
+        if (writable.size == 1) return writable.first()
+        val prefs = loadedPreferences.value ?: uiState.value.preferences
+        if (prefs.examCalendarId > 0L) {
+            writable.firstOrNull { it.id == prefs.examCalendarId }?.let { return it }
+        }
+        return writable.maxWithOrNull(
+            compareBy<com.kairos.app.data.calendar.SystemCalendarAccount> {
+                prefs.calendarPriorities[it.priorityKey] ?: prefs.calendarPriorityDefault
+            }.thenBy { it.displayName }
+        ) ?: writable.first()
+    }
+
+    fun syncAllExamDatesToCalendar() = viewModelScope.launch {
+        if (!calendarRepo.hasCalendarPermission()) {
+            showToast("Grant Calendar permission first")
+            return@launch
+        }
+        val cal = resolveTargetExamCalendar()
+        if (cal == null) {
+            showToast("No writable calendar found on this device")
+            return@launch
+        }
+        val zone = ZoneId.systemDefault()
+        val nowDate = LocalDate.now(zone)
+        val rangeStartMs = nowDate.minusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val rangeEndMs = nowDate.plusMonths(24).atStartOfDay(zone).toInstant().toEpochMilli()
+        val existingEvents = calendarRepo.queryEventsInRange(rangeStartMs, rangeEndMs)
+        val existingKeys = existingEvents.map { ev ->
+            "${ev.title.trim().lowercase()}|${ev.startDateIn(zone)}"
+        }.toMutableSet()
+
+        val activeGroupIds = dao.getAllExamGroupsRaw()
+            .filter { !it.isDeleted && it.archivedAtMs == null }
+            .associateBy { it.id }
+        val papers = dao.getAllSubjectPapersRaw()
+            .filter { !it.isDeleted && it.examGroupId in activeGroupIds && it.examDateTimeMs > 0L }
+        var added = 0
+        papers.forEach { paper ->
+            val groupTitle = activeGroupIds[paper.examGroupId]?.title.orEmpty()
+            val title = "Exam: ${paper.name}"
+            val examDate = java.time.Instant.ofEpochMilli(paper.examDateTimeMs).atZone(zone).toLocalDate()
+            val key = "${title.trim().lowercase()}|$examDate"
+            if (key in existingKeys) return@forEach
+            val isDateOnly = java.time.Instant.ofEpochMilli(paper.examDateTimeMs).atZone(zone).toLocalTime() == java.time.LocalTime.MIDNIGHT
+            val start = if (isDateOnly) examDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else paper.examDateTimeMs
+            val end = if (isDateOnly) start + 24 * 3600_000L else start + 3 * 3600_000L
+            val inserted = calendarRepo.insertEvent(
+                calendarId = cal.id,
+                title = title,
+                description = "$groupTitle • Synced from Kairo",
+                startMs = start,
+                endMs = end,
+                allDay = isDateOnly
+            )
+            if (inserted != null) {
+                existingKeys.add(key)
+                added++
+            }
+        }
+        refreshPermissionState()
+        refreshWidgets()
+        showToast(if (added == 0) "All exam dates already in ${cal.displayName}" else "Synced $added exam date(s) to ${cal.displayName}")
+    }
     fun setProfileDetails(name: String, bio: String, photoPath: String) = viewModelScope.launch {
         prefsRepo.setProfileDetails(name, bio, photoPath)
     }

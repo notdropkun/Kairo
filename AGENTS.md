@@ -4,14 +4,14 @@ Any coding agent working in this repository reads this file at the start of a se
 
 ## What Kairo is
 
-Kairo (internal package/folder: `Kairos`, `com.kairos.app`) is an offline-first native Android study workspace built with Kotlin, Jetpack Compose, Material 3, and Room SQLite v10. It declares zero network permissions (`android.permission.INTERNET` is explicitly removed in `AndroidManifest.xml`), zero accounts, zero cloud SDKs, and zero telemetry.
+Kairo (internal package/folder: `Kairos`, `com.kairos.app`) is an offline-first native Android study workspace built with Kotlin, Jetpack Compose, Material 3, and Room SQLite v10. It declares zero accounts, zero cloud SDKs, and zero telemetry; the only network permission (`INTERNET`) is used solely for the user-initiated GitHub Releases in-app updater (`AppUpdater`, paired with `REQUEST_INSTALL_PACKAGES`).
 
 Requires JDK 17 (Temurin), Android SDK Platform `37`, and Build Tools `36.0.0` / `37.0.0`.
 
 ## Ground rules
 
 - Do not change app behavior, wording, or visuals unless the task asks for it. Keep edits scoped and report what changed.
-- **Offline-first & zero `INTERNET` permission:** Never add network permissions, telemetry, analytics, cloud SDKs, or embedded API keys. `ELEVENLABS_API_KEY` stays empty (`""`).
+- **Privacy & updater scope:** Never add telemetry, analytics, cloud SDKs, or embedded API keys. `INTERNET` and `REQUEST_INSTALL_PACKAGES` are used solely by the user-initiated `AppUpdater` (`https://api.github.com/repos/notdropkun/Kairo/releases/latest` — no browser fallback). `ELEVENLABS_API_KEY` stays empty (`""`).
 - **App ID stability:** Keep `com.kairos.app` (release) and `com.kairos.app.review2` (debug via `applicationIdSuffix = ".review2"`).
 - **Four home-screen widgets:** `FocusStatsWidgetProvider` (`4x2`), `BentoWidgetProvider` (`Kairo Bento`), `CalendarWidgetProvider` (`4x4`), `QuickNormalFocusWidgetProvider` (`2x1`). Keep all four receivers `android:exported="true"` so launchers can discover and update them. Do not add, remove, or resize them without explicit approval.
 - **Room DB v10 (`kairos_db`):** Historical schemas `app/schemas/com.kairos.app.data.local.KairosDatabase/1.json`..`10.json` are append-only. Any schema change requires a new version, exported schema JSON, and explicit non-destructive `Migration`. Never use `fallbackToDestructiveMigration()`.
@@ -93,13 +93,13 @@ aapt2 dump badging app\build\outputs\apk\release\app-release.apk
 
 Must show `package: name='com.kairos.app'`, `versionCode='<new>'`, `versionName='<new>'`, `application-label:'Kairo'`, and **no** `application-debuggable`.
 
-2. **Permissions (zero `INTERNET` invariant):**
+2. **Permissions (only expected updater + offline permissions):**
 
 ```powershell
 aapt2 dump permissions app\build\outputs\apk\release\app-release.apk
 ```
 
-`android.permission.INTERNET` must **not** appear. Confirm only Kairo's expected offline permissions are listed.
+Confirm only Kairo's expected permissions appear (`INTERNET` and `REQUEST_INSTALL_PACKAGES` strictly for the in-app updater, plus `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`, `SYSTEM_ALERT_WINDOW`, `READ_CALENDAR`, `WRITE_CALENDAR`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED`).
 
 3. **Signature:**
 

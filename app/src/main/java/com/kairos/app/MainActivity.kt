@@ -124,8 +124,8 @@ private enum class KairosTab(
     val navTab: Kairos2NavTab
 ) {
     HOME(Kairos2NavTab.HOME),
-    FOCUS(Kairos2NavTab.FOCUS),
     EXAMS(Kairos2NavTab.EXAMS),
+    FOCUS(Kairos2NavTab.FOCUS),
     CALENDAR(Kairos2NavTab.CALENDAR)
 }
 
@@ -196,15 +196,16 @@ class MainActivity : ComponentActivity() {
                 viewModel.refreshPermissionState()
             }
 
-            var openAddEventSignal by remember { mutableIntStateOf(0) }
+            var openAddEventRequest by remember { mutableStateOf(false) }
             var openAddEventPending by remember { mutableStateOf(false) }
             val calendarPermLauncher = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestMultiplePermissions()
-            ) {
+            ) { perms ->
                 viewModel.refreshPermissionState()
+                val granted = perms.values.any { it }
                 if (openAddEventPending) {
                     openAddEventPending = false
-                    openAddEventSignal += 1
+                    if (granted) openAddEventRequest = true
                 }
             }
 
@@ -224,6 +225,20 @@ class MainActivity : ComponentActivity() {
             ) { uri ->
                 if (uri != null) {
                     viewModel.createBackup(uri)
+                }
+            }
+
+            val autoBackupDestLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.CreateDocument("application/octet-stream")
+            ) { uri ->
+                if (uri != null) {
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                    }
+                    viewModel.setAutoBackupDestination(uri.toString())
                 }
             }
 
@@ -394,7 +409,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         )
                                     } else {
-                                        openAddEventSignal += 1
+                                        openAddEventRequest = true
                                     }
                                     pendingWidgetAction.value = null
                                 }
@@ -636,7 +651,6 @@ class MainActivity : ComponentActivity() {
                                                     contentPadding = innerPadding,
                                                     onPlaySfx = { viewModel.playSfx(it) },
                                                     onRequestCalendarPermission = {
-                                                        openAddEventPending = true
                                                         calendarPermLauncher.launch(
                                                             arrayOf(
                                                                 Manifest.permission.READ_CALENDAR,
@@ -661,7 +675,10 @@ class MainActivity : ComponentActivity() {
                                                         planOpenRequest++
                                                         navigateToTab(KairosTab.EXAMS)
                                                     },
-                                                    openAddEventSignal = openAddEventSignal,
+                                                    onSelectExamCalendar = viewModel::setExamCalendarId,
+                                                    onSyncAllExamsToCalendar = viewModel::syncAllExamDatesToCalendar,
+                                                    openAddEventRequest = openAddEventRequest,
+                                                    onConsumeAddEventRequest = { openAddEventRequest = false },
                                                     tourCalendarStop = tourStop == KaiTourStop.CALENDAR
                                                 )
                                             }
@@ -776,6 +793,10 @@ class MainActivity : ComponentActivity() {
                                     onCalendarPreferences = { defPrio, twoWay ->
                                         viewModel.setCalendarPreferences(defPrio, twoWay)
                                     },
+                                    writableCalendars = state.writableCalendars,
+                                    onSetCalendarPriority = viewModel::setCalendarPriority,
+                                    onSelectExamCalendar = viewModel::setExamCalendarId,
+                                    onSyncAllExamsToCalendar = viewModel::syncAllExamDatesToCalendar,
                                     onRequestCalendarPermission = {
                                         calendarPermLauncher.launch(
                                             arrayOf(
@@ -791,6 +812,11 @@ class MainActivity : ComponentActivity() {
                                     onTriggerRestoreBackup = {
                                         restoreBackupLauncher.launch(arrayOf("*/*"))
                                     },
+                                    onPickAutoBackupDestination = {
+                                        autoBackupDestLauncher.launch("kairo-auto-backup.kairos")
+                                    },
+                                    onAutoBackupFrequency = viewModel::setAutoBackupFrequency,
+                                    onRunAutoBackupNow = viewModel::runAutoBackupNow,
                                     onConfirmRestoreBackup = { viewModel.confirmRestoreFromPreview() },
                                     onCancelRestorePreview = { viewModel.cancelBackupPreview() }
                                 )
@@ -807,6 +833,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.kairos.app.platform.AppUpdater.consumePendingCleanup(this)
         viewModel.refreshPermissionState()
         viewModel.recordForegroundOpen()
     }

@@ -18,6 +18,9 @@ import androidx.core.content.ContextCompat
 import com.kairos.app.KairosApplication
 import com.kairos.app.MainActivity
 import com.kairos.app.R
+import com.kairos.app.backup.KairosBackupManager
+import com.kairos.app.data.preferences.AutoBackupFrequency
+import com.kairos.app.data.preferences.KaiVoicePack
 import com.kairos.app.domain.ExamReminderCalculator
 import com.kairos.app.domain.RevisionReadiness
 import com.kairos.app.domain.StudyDayCalculator
@@ -125,6 +128,9 @@ object KairosReminderScheduler {
         val container = app.container
         val prefs = container.preferencesRepository.preferencesFlow.first()
 
+        // 0. Automatic Scheduled Backup (SAF / Google Drive DocumentsProvider) — runs regardless of notification permission
+        runAutoBackupIfDue(appContext, force = false)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
@@ -150,11 +156,22 @@ object KairosReminderScheduler {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                             putExtra(KairosWidgetUpdater.EXTRA_WIDGET_ACTION, KairosWidgetUpdater.ACTION_OPEN_CALENDAR)
                         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                    val isCocky = prefs.kaiVoicePack == KaiVoicePack.CHILL
+                    val revTitle = if (isCocky) {
+                        if (due.size == 1) "Kai: One chapter begging for revision" else "Kai: ${due.size} chapters waiting on you"
+                    } else {
+                        if (due.size == 1) "One chapter to revise" else "${due.size} chapters to revise"
+                    }
+                    val revBody = if (isCocky) {
+                        "${due.take(3).joinToString(", ") { it.topicTitle }} — before your brain deletes them."
+                    } else {
+                        due.take(3).joinToString(", ") { it.topicTitle }
+                    }
                     runCatching {
                         nm.notify(NOTIF_ID_REVISION, NotificationCompat.Builder(appContext, CHANNEL_REVISION)
                             .setSmallIcon(R.drawable.ic_kairos_notif)
-                            .setContentTitle(if (due.size == 1) "One chapter to revise" else "${due.size} chapters to revise")
-                            .setContentText(due.take(3).joinToString(", ") { it.topicTitle })
+                            .setContentTitle(revTitle)
+                            .setContentText(revBody)
                             .setContentIntent(openCalendar)
                             .setAutoCancel(true)
                             .build())
@@ -176,7 +193,8 @@ object KairosReminderScheduler {
                 examGroups = groups,
                 papers = papers,
                 topicsByPaper = topicsByPaper,
-                zoneId = zone
+                zoneId = zone,
+                voicePack = prefs.kaiVoicePack
             )
 
             if (plan != null) {
@@ -254,6 +272,35 @@ object KairosReminderScheduler {
             .edit()
             .putString(KEY_LAST_EXAM_DEDUPE, "restored_$today")
             .apply()
+    }
+
+    suspend fun runAutoBackupIfDue(context: Context, force: Boolean): String {
+        val app = context.applicationContext as? KairosApplication ?: return "App unavailable"
+        val prefsRepo = app.container.preferencesRepository
+        val prefs = prefsRepo.preferencesFlow.first()
+        if (!force && prefs.autoBackupFrequency == AutoBackupFrequency.OFF) return "Auto-backup off"
+        if (prefs.autoBackupUri.isBlank()) return "No backup destination selected"
+        val now = System.currentTimeMillis()
+        if (!force && prefs.lastAutoBackupMs > 0L && (now - prefs.lastAutoBackupMs) < prefs.autoBackupFrequency.intervalMs) {
+            return "Not due yet"
+        }
+        val uri = runCatching { Uri.parse(prefs.autoBackupUri) }.getOrNull()
+            ?: return "Invalid backup destination"
+        return runCatching {
+            val result = KairosBackupManager.exportToUri(app, app.container.database, prefsRepo, uri)
+            val msg = when (result) {
+                is com.kairos.app.backup.BackupResult.Success ->
+                    "Backed up automatically (${prefs.autoBackupFrequency.label})"
+                is com.kairos.app.backup.BackupResult.Failure ->
+                    "Auto-backup failed: ${result.reason.take(80)}"
+            }
+            prefsRepo.recordAutoBackupResult(now, msg)
+            msg
+        }.getOrElse { err ->
+            val msg = "Auto-backup failed: ${err.message?.take(80) ?: "access revoked"}"
+            prefsRepo.recordAutoBackupResult(now, msg)
+            msg
+        }
     }
 }
 

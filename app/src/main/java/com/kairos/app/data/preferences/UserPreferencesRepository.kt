@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -19,8 +20,31 @@ import java.util.UUID
 private val Context.dataStore by preferencesDataStore(name = "kairos_prefs")
 
 enum class ThemeMode { DARK, LIGHT }
-enum class DarkAccent { BLUE, PURPLE, MERCURY }
-enum class LightAccent { INDIGO_INK, FOREST_SAGE }
+enum class DarkAccent(val label: String) {
+    BLUE("Sapphire"),
+    PURPLE("Amethyst"),
+    MERCURY("Liquid Mercury"),
+    EMERALD("Emerald Alloy"),
+    CYAN("Glacier Cyan"),
+    AMBER("Solar Amber"),
+    CORAL("Ember Coral"),
+    ROSE("Crimson Quartz"),
+    MINT("Acid Mint")
+}
+enum class LightAccent(val label: String) {
+    INDIGO_INK("Indigo Ink"),
+    FOREST_SAGE("Forest Sage"),
+    SLATE_TEAL("Slate Teal"),
+    ROYAL_PLUM("Royal Plum"),
+    TERRACOTTA("Terracotta"),
+    CRIMSON_BERRY("Crimson Berry")
+}
+enum class AutoBackupFrequency(val label: String, val intervalMs: Long) {
+    OFF("Off", 0L),
+    DAILY("Daily", 24L * 3600_000L),
+    WEEKLY("Weekly", 7L * 24L * 3600_000L),
+    MONTHLY("Monthly", 30L * 24L * 3600_000L)
+}
 enum class AmbientShaderStyle { HEAT_WAVE, TOPOGRAPHY, LASER_FLOW }
 
 enum class KaiVoicePack(val label: String) {
@@ -82,6 +106,11 @@ data class UserPreferences(
     val calendarPriorityDefault: Int = 1,
     val calendarPriorities: Map<String, Int> = emptyMap(),
     val calendarTwoWaySyncEnabled: Boolean = false,
+    val examCalendarId: Long = -1L,
+    val autoBackupUri: String = "",
+    val autoBackupFrequency: AutoBackupFrequency = AutoBackupFrequency.OFF,
+    val lastAutoBackupMs: Long = 0L,
+    val lastAutoBackupStatus: String = "",
     val dailyAsciiCachedDateIso: String = "",
     val dailyAsciiCachedPreset: String = "",
     val activeSessionSnapshotJson: String = "",
@@ -125,6 +154,11 @@ class UserPreferencesRepository(
         val CALENDAR_PRIORITIES = stringPreferencesKey("calendar_priorities")
         val CALENDAR_PRIORITY_DEFAULT = intPreferencesKey("calendar_priority_default")
         val CALENDAR_TWO_WAY_SYNC = booleanPreferencesKey("calendar_two_way_sync")
+        val EXAM_CALENDAR_ID = longPreferencesKey("exam_calendar_id")
+        val AUTO_BACKUP_URI = stringPreferencesKey("auto_backup_uri")
+        val AUTO_BACKUP_FREQUENCY = stringPreferencesKey("auto_backup_frequency")
+        val LAST_AUTO_BACKUP_MS = longPreferencesKey("last_auto_backup_ms")
+        val LAST_AUTO_BACKUP_STATUS = stringPreferencesKey("last_auto_backup_status")
         val DAILY_ASCII_DATE_ISO = stringPreferencesKey("daily_ascii_date_iso")
         val DAILY_ASCII_PRESET = stringPreferencesKey("daily_ascii_preset")
         val ACTIVE_SESSION_SNAPSHOT = stringPreferencesKey("active_session_snapshot_json")
@@ -150,11 +184,7 @@ class UserPreferencesRepository(
     private fun mapFromPreferences(prefs: Preferences): UserPreferences = UserPreferences(
         themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
         dismissedExamPresets = prefs[stringPreferencesKey("dismissed_exam_presets")].orEmpty().split(',').filter { it.isNotEmpty() }.toSet(),
-        darkAccent = when (prefs[Keys.DARK_ACCENT]) {
-            "AMBER", "PURPLE" -> DarkAccent.PURPLE
-            "MERCURY" -> DarkAccent.MERCURY
-            else -> DarkAccent.BLUE
-        },
+        darkAccent = prefs[Keys.DARK_ACCENT]?.let { runCatching { DarkAccent.valueOf(it) }.getOrNull() } ?: DarkAccent.BLUE,
         lightAccent = prefs[Keys.LIGHT_ACCENT]?.let { runCatching { LightAccent.valueOf(it) }.getOrNull() } ?: LightAccent.INDIGO_INK,
         ambientShader = prefs[Keys.AMBIENT_SHADER]?.let { runCatching { AmbientShaderStyle.valueOf(it) }.getOrNull() } ?: AmbientShaderStyle.HEAT_WAVE,
         hasSeenIntro = prefs[Keys.HAS_SEEN_INTRO] ?: false,
@@ -189,6 +219,13 @@ class UserPreferencesRepository(
         calendarPriorities = decodeCalendarPriorities(prefs[Keys.CALENDAR_PRIORITIES]),
         calendarPriorityDefault = (prefs[Keys.CALENDAR_PRIORITY_DEFAULT] ?: 1).coerceIn(1, 3),
         calendarTwoWaySyncEnabled = prefs[Keys.CALENDAR_TWO_WAY_SYNC] ?: false,
+        examCalendarId = prefs[Keys.EXAM_CALENDAR_ID] ?: -1L,
+        autoBackupUri = prefs[Keys.AUTO_BACKUP_URI] ?: "",
+        autoBackupFrequency = prefs[Keys.AUTO_BACKUP_FREQUENCY]?.let {
+            runCatching { AutoBackupFrequency.valueOf(it) }.getOrNull()
+        } ?: AutoBackupFrequency.OFF,
+        lastAutoBackupMs = prefs[Keys.LAST_AUTO_BACKUP_MS] ?: 0L,
+        lastAutoBackupStatus = prefs[Keys.LAST_AUTO_BACKUP_STATUS] ?: "",
         dailyAsciiCachedDateIso = prefs[Keys.DAILY_ASCII_DATE_ISO] ?: "",
         dailyAsciiCachedPreset = prefs[Keys.DAILY_ASCII_PRESET] ?: "",
         activeSessionSnapshotJson = prefs[Keys.ACTIVE_SESSION_SNAPSHOT] ?: "",
@@ -411,6 +448,25 @@ class UserPreferencesRepository(
         store.edit {
             it[Keys.CALENDAR_PRIORITY_DEFAULT] = defaultPriority.coerceIn(1, 3)
             it[Keys.CALENDAR_TWO_WAY_SYNC] = twoWaySync
+        }
+    }
+
+    suspend fun setExamCalendarId(calendarId: Long) {
+        store.edit { it[Keys.EXAM_CALENDAR_ID] = calendarId }
+    }
+
+    suspend fun setAutoBackupDestination(uri: String) {
+        store.edit { it[Keys.AUTO_BACKUP_URI] = uri.trim() }
+    }
+
+    suspend fun setAutoBackupFrequency(frequency: AutoBackupFrequency) {
+        store.edit { it[Keys.AUTO_BACKUP_FREQUENCY] = frequency.name }
+    }
+
+    suspend fun recordAutoBackupResult(timestampMs: Long, status: String) {
+        store.edit {
+            it[Keys.LAST_AUTO_BACKUP_MS] = timestampMs
+            it[Keys.LAST_AUTO_BACKUP_STATUS] = status.take(140)
         }
     }
 

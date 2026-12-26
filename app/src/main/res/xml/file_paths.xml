@@ -3,4 +3,7 @@
     <files-path
         name="local_resources"
         path="local_resources/" />
+    <cache-path
+        name="updates"
+        path="updates/" />
 </paths>

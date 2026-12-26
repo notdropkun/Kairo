@@ -315,7 +315,18 @@ class PhaseCDomainTests {
             voicePack = KaiVoicePack.CALM
         )
         assertTrue(calmInactivity.shouldNotify)
-        assertEquals("It's been a little while. Ready for a fresh start?", calmInactivity.body)
+        assertEquals("It's been a couple days. Zero guilt — let's do one easy block today.", calmInactivity.body)
+
+        val chillInactivity = ExamReminderCalculator.evaluateInactivityReminder(
+            todayCivilDate = today,
+            lastForegroundOpenDateIso = today.minusDays(4).toString(),
+            lastEpisodeDateIso = "",
+            inactivityEnabled = true,
+            voicePack = KaiVoicePack.CHILL
+        )
+        assertTrue(chillInactivity.shouldNotify)
+        assertTrue(chillInactivity.body.contains("4") || chillInactivity.title.isNotBlank())
+        assertTrue(chillInactivity.body != calmInactivity.body)
 
         assertFalse(
             ExamReminderCalculator.evaluateInactivityReminder(
