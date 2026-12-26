@@ -19,6 +19,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -55,6 +57,7 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -66,6 +69,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -170,6 +174,7 @@ private data class AgendaEntry(
     val onDelete: (() -> Unit)? = null
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarScreen(
     state: KairosUiState,
@@ -201,7 +206,10 @@ fun CalendarScreen(
     onDeleteLocalCalendarEvent: (String) -> Unit,
     onToggleRevision: (RevisionBlockEntity) -> Unit,
     onOpenStudyPlan: (LocalDate) -> Unit,
-    openAddEventSignal: Int = 0,
+    onSelectExamCalendar: (Long) -> Unit = {},
+    onSyncAllExamsToCalendar: () -> Unit = {},
+    openAddEventRequest: Boolean = false,
+    onConsumeAddEventRequest: () -> Unit = {},
     tourCalendarStop: Boolean = false
 ) {
     val colors = LocalKairosColors.current
@@ -216,9 +224,10 @@ fun CalendarScreen(
     var showAddEventDialog by remember { mutableStateOf(false) }
     var monthNavDirection by remember { mutableIntStateOf(1) }
 
-    LaunchedEffect(openAddEventSignal) {
-        if (openAddEventSignal > 0) {
+    LaunchedEffect(openAddEventRequest) {
+        if (openAddEventRequest) {
             showAddEventDialog = true
+            onConsumeAddEventRequest()
         }
     }
 
@@ -505,35 +514,45 @@ fun CalendarScreen(
                     targetState = state.visibleMonth,
                     transitionSpec = {
                         val enterDir = if (monthNavDirection >= 0) 1 else -1
-                        (slideInHorizontally(spring(dampingRatio = 0.80f, stiffness = 360f)) { it / 3 * enterDir } + fadeIn(tween(220))) togetherWith
-                            (slideOutHorizontally(tween(180)) { -it / 4 * enterDir } + fadeOut(tween(160)))
+                        (slideInHorizontally(tween(if (reducedMotion) 0 else 200, easing = FastOutSlowInEasing)) { it / 5 * enterDir } +
+                            fadeIn(tween(if (reducedMotion) 0 else 180))) togetherWith
+                            (slideOutHorizontally(tween(if (reducedMotion) 0 else 160, easing = FastOutSlowInEasing)) { -it / 6 * enterDir } +
+                                fadeOut(tween(if (reducedMotion) 0 else 120)))
                     },
                     label = "monthGridSlide"
                 ) { month ->
-                    val leadingBlanks = CalendarGridMath.mondayFirstLeadingBlanks(month)
-                    val daysInMonth = month.lengthOfMonth()
-                    val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
-
-                    val ribbonEvents = agenda.filterNot { it.completed }.map {
-                        CalendarRibbonLayout.Event(it, it.key, it.startDate, it.endDate, it.priority, it.startMs)
+                    val weekData = remember(month, agenda) {
+                        val leadingBlanks = CalendarGridMath.mondayFirstLeadingBlanks(month)
+                        val daysInMonth = month.lengthOfMonth()
+                        val totalCells = ((leadingBlanks + daysInMonth + 6) / 7) * 7
+                        val gridStart = month.atDay(1).minusDays(leadingBlanks.toLong())
+                        val gridEnd = gridStart.plusDays((totalCells - 1).toLong())
+                        val ribbonEvents = agenda.filterNot { it.completed }.map {
+                            CalendarRibbonLayout.Event(it, it.key, it.startDate, it.endDate, it.priority, it.startMs)
+                        }
+                        (0 until totalCells step 7).map { rowStart ->
+                            val weekStart = gridStart.plusDays(rowStart.toLong())
+                            val weekEnd = weekStart.plusDays(6)
+                            val ribbons = CalendarRibbonLayout.layout(
+                                weekStart, ribbonEvents, 4, gridStart, gridEnd
+                            )
+                            val weekDates = (0 until 7).map { offset -> weekStart.plusDays(offset.toLong()) }
+                            Triple(weekStart to weekEnd, weekDates, ribbons)
+                        }
                     }
-                    val gridStart = month.atDay(1).minusDays(leadingBlanks.toLong())
-                    val gridEnd = gridStart.plusDays((totalCells - 1).toLong())
                     val weekLineColor = if (colors.isDark) Color.White.copy(alpha = 0.11f) else colors.border.copy(alpha = 0.45f)
                     val colLineColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.border.copy(alpha = 0.30f)
                     val ribbonBaseBg = if (colors.isDark) Color(0xFF131722) else colors.surface
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        for (rowStart in 0 until totalCells step 7) {
-                            val weekStart = gridStart.plusDays(rowStart.toLong())
-                            val weekEnd = weekStart.plusDays(6)
-                            val ribbons = CalendarRibbonLayout.layout(
-                                weekStart, ribbonEvents, 2, gridStart, gridEnd
-                            )
-                            val weekDates = (0 until 7).map { offset -> weekStart.plusDays(offset.toLong()) }
+                        weekData.forEach { (bounds, weekDates, ribbons) ->
+                            val (weekStart, weekEnd) = bounds
+                            val nonEmptyLanes = ribbons.lanes.filter { it.isNotEmpty() }
+                            val hasOverflow = ribbons.overflowByColumn.any { it > 0 }
+                            val minRowHeight = if (nonEmptyLanes.isEmpty() && !hasOverflow) 38.dp else 44.dp
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 78.dp)
+                                    .heightIn(min = minRowHeight)
                                     .drawBehind {
                                         val strokePx = 0.7.dp.toPx()
                                         val colW = size.width / 7f
@@ -599,11 +618,11 @@ fun CalendarScreen(
                                             )
                                         }
                                     }
-                                    ribbons.lanes.forEach { lane ->
+                                    nonEmptyLanes.forEach { lane ->
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(18.dp),
+                                                .height(17.dp),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (lane.isNotEmpty()) {
@@ -883,24 +902,52 @@ fun CalendarScreen(
     if (showCalendarPriorities) {
         AlertDialog(
             onDismissRequest = { showCalendarPriorities = false },
-            title = { Text("Calendar priorities") },
+            title = { Text("Calendars & exam sync") },
             text = {
-                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                    state.writableCalendars.sortedWith(
-                        compareByDescending<com.kairos.app.data.calendar.SystemCalendarAccount> { rank(it.id) }
-                            .thenBy { it.displayName }.thenBy { it.priorityKey }
-                    ).forEach { calendar ->
-                        val priority = rank(calendar.id)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(calendar.displayName)
-                                if (calendar.accountName.isNotBlank()) Text(calendar.accountName, fontSize = 11.sp)
-                            }
-                            TextButton(onClick = { onSetCalendarPriority(calendar.priorityKey, priority % 3 + 1) }) {
-                                Text(CalendarGridMath.priorityLabel(priority), color = Color(calendar.color).takeIf { calendar.color != 0 }
-                                    ?: colors.accent)
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+                ) {
+                    if (state.writableCalendars.isNotEmpty()) {
+                        Text(
+                            "Tap a calendar's priority to cycle, or tap ☆/★ to make it the default for exam dates.",
+                            color = colors.textSecondary,
+                            fontSize = 11.sp
+                        )
+                        val selectedExamCalId = if (state.writableCalendars.size == 1) {
+                            state.writableCalendars.first().id
+                        } else {
+                            state.preferences.examCalendarId
+                        }
+                        state.writableCalendars.sortedWith(
+                            compareByDescending<com.kairos.app.data.calendar.SystemCalendarAccount> { rank(it.id) }
+                                .thenBy { it.displayName }.thenBy { it.priorityKey }
+                        ).forEach { calendar ->
+                            val priority = rank(calendar.id)
+                            val isExamTarget = calendar.id == selectedExamCalId
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { onSelectExamCalendar(calendar.id) }) {
+                                    Text(if (isExamTarget) "★" else "☆", color = if (isExamTarget) colors.accent else colors.textSecondary, fontSize = 16.sp)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(calendar.displayName, fontSize = 13.sp)
+                                    if (calendar.accountName.isNotBlank()) Text(calendar.accountName, fontSize = 11.sp, color = colors.textSecondary)
+                                }
+                                TextButton(onClick = { onSetCalendarPriority(calendar.priorityKey, priority % 3 + 1) }) {
+                                    Text(CalendarGridMath.priorityLabel(priority), color = Color(calendar.color).takeIf { calendar.color != 0 }
+                                        ?: colors.accent)
+                                }
                             }
                         }
+                        Button(
+                            onClick = {
+                                onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                onSyncAllExamsToCalendar()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Add all exam dates to calendar") }
+                    } else {
+                        Text("No writable calendars found. Grant Calendar permission first.", color = colors.textSecondary, fontSize = 12.sp)
                     }
                 }
             },
@@ -909,7 +956,14 @@ fun CalendarScreen(
     }
 
     if (showAddEventDialog) {
-        val defaultCal = state.writableCalendars.firstOrNull { it.isWritable }
+        val writableCals = state.writableCalendars.filter { it.isWritable }
+        var selectedCalId by remember(writableCals, state.preferences.examCalendarId) {
+            mutableLongStateOf(
+                writableCals.firstOrNull { it.id == state.preferences.examCalendarId }?.id
+                    ?: writableCals.firstOrNull()?.id ?: -1L
+            )
+        }
+        val defaultCal = writableCals.firstOrNull { it.id == selectedCalId } ?: writableCals.firstOrNull()
         var title by remember { mutableStateOf("") }
         var desc by remember { mutableStateOf("") }
         var hourText by remember { mutableStateOf("18") }
@@ -966,6 +1020,17 @@ fun CalendarScreen(
                                 color = Color(defaultCal.color),
                                 fontSize = 11.sp
                             )
+                        }
+                        if (syncToOs && writableCals.size > 1) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                writableCals.forEach { cal ->
+                                    FilterChip(
+                                        selected = cal.id == selectedCalId,
+                                        onClick = { selectedCalId = cal.id },
+                                        label = { Text(cal.displayName, maxLines = 1, fontSize = 11.sp) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }

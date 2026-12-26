@@ -17,7 +17,7 @@ Please do **not** open a public GitHub issue for security, data-loss, or signing
 
 ## Privacy & Release Verification Guarantees
 
-- Kairo declares zero network permissions (`android.permission.INTERNET` is excluded from `AndroidManifest.xml`).
+- Kairo uses zero accounts, zero cloud SDKs, and zero telemetry. `android.permission.INTERNET` and `android.permission.REQUEST_INSTALL_PACKAGES` are declared strictly for the user-initiated in-app GitHub Releases updater (`AppUpdater`).
 - Complete-state `.kairos` archives never include `eleven_labs_api_key` or system credentials.
 - Every GitHub Release publishes signed APKs alongside `SHA256SUMS.txt` and matching `CN=Kairos Study App` certificate fingerprint:
 

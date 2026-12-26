@@ -170,7 +170,7 @@ certutil -hashfile Kairo-v1.1.0.apk SHA256
 
 ## Security and privacy
 
-- **Zero network permission:** `android.permission.INTERNET` is absent from [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
+- **Minimal network scope:** `android.permission.INTERNET` and `android.permission.REQUEST_INSTALL_PACKAGES` are declared strictly for the user-initiated in-app GitHub Releases updater (`AppUpdater`); zero accounts, zero cloud SDKs, zero telemetry.
 - **Local telemetry only:** `NotificationListenerService` and `SYSTEM_ALERT_WINDOW` stay optional and operate strictly in local memory and SQLite.
 - **Verified builds:** Release APKs are built from clean tags, signed with the dedicated release certificate, and published alongside `SHA256SUMS.txt`.
 - Report security issues privately as described in [SECURITY.md](SECURITY.md).

@@ -59,7 +59,8 @@ object ExamReminderCalculator {
         examGroups: List<ExamGroupEntity>,
         papers: List<SubjectPaperEntity>,
         topicsByPaper: Map<String, List<SyllabusTopicEntity>>,
-        zoneId: ZoneId = ZoneId.systemDefault()
+        zoneId: ZoneId = ZoneId.systemDefault(),
+        voicePack: KaiVoicePack = KaiVoicePack.CALM
     ): GroupedExamReminderPlan? {
         val activeGroups = examGroups.filter { !it.isDeleted && it.archivedAtMs == null }
         val papersByGroup = papers.filter { !it.isDeleted }.groupBy { it.examGroupId }
@@ -96,15 +97,34 @@ object ExamReminderCalculator {
 
         val sortedDue = dueList.sortedWith(compareBy<DueExamReminder> { it.daysRemaining }.thenBy { it.title })
         val dedupeKey = "${targetDate}_${sortedDue.joinToString("|") { "${it.examGroupId}:${it.daysRemaining}" }}"
+        val isCocky = voicePack == KaiVoicePack.CHILL
         val title = if (sortedDue.size == 1) {
             val item = sortedDue.first()
-            if (item.daysRemaining == 0L) "Exam day: ${item.title}" else "${item.title} in ${item.daysRemaining}d"
+            if (isCocky) {
+                when {
+                    item.daysRemaining == 0L -> "Kai: Showtime — ${item.title} is TODAY"
+                    item.daysRemaining <= 3L -> "Kai: ${item.daysRemaining}d left. Panic later, study now."
+                    else -> "Kai: ${item.title} in ${item.daysRemaining}d — still scrolling?"
+                }
+            } else {
+                if (item.daysRemaining == 0L) "Exam day: ${item.title}" else "${item.title} in ${item.daysRemaining}d"
+            }
         } else {
-            "${sortedDue.size} upcoming exams"
+            if (isCocky) "Kai: ${sortedDue.size} exams closing in. Bold strategy." else "${sortedDue.size} upcoming exams"
         }
-        val body = sortedDue.joinToString(" • ") { item ->
+        val listSummary = sortedDue.joinToString(" • ") { item ->
             val whenText = if (item.daysRemaining == 0L) "Today" else "${item.daysRemaining}d"
             "${item.title} (${item.nearestPaperName}: $whenText)"
+        }
+        val body = if (isCocky) {
+            val tag = listOf(
+                "No amount of staring at memes converts into marks.",
+                "Pick one chapter before I start charging rent.",
+                "Your future self is taking notes on this decision."
+            )[Math.floorMod(targetDate.dayOfYear, 3)]
+            "$listSummary — $tag"
+        } else {
+            listSummary
         }
 
         return GroupedExamReminderPlan(
@@ -138,14 +158,23 @@ object ExamReminderCalculator {
             return InactivityReminderDecision(false, "", "", "")
         }
 
-        val body = when (voicePack) {
-            KaiVoicePack.CALM -> "It's been a little while. Ready for a fresh start?"
-            KaiVoicePack.CHILL -> "Systems on standby. Ready whenever you are."
+        val (title, body) = when (voicePack) {
+            KaiVoicePack.CALM -> "Kai" to "It's been a couple days. Zero guilt — let's do one easy block today."
+            KaiVoicePack.CHILL -> {
+                val roasts = listOf(
+                    "Oh, you're still alive?" to "$daysAway days off the grid. Those chapters aren't going to study themselves, champ.",
+                    "Bold strategy, ignoring your syllabus." to "$daysAway days MIA. Even my titanium chassis is judging the procrastination.",
+                    "Plot twist: exams didn't pause." to "$daysAway days away. Come back before future-you files a formal complaint.",
+                    "I'm starting to think you broke up with your desk." to "$daysAway days silent. Drop in for 20 minutes — prove me wrong.",
+                    "World record for longest '5-minute break'?" to "Day $daysAway of pretending the syllabus doesn't exist. Clock's waiting."
+                )
+                roasts[Math.floorMod(todayCivilDate.dayOfYear, roasts.size)]
+            }
         }
         return InactivityReminderDecision(
             shouldNotify = true,
             episodeDateIso = todayCivilDate.toString(),
-            title = "Kairos",
+            title = title,
             body = body
         )
     }

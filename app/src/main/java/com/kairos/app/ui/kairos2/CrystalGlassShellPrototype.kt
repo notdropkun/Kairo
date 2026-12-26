@@ -63,8 +63,8 @@ import com.kairos.app.ui.voice.kaiTourAnchor
 
 enum class Kairos2NavTab(val route:String,val label:String,@param:DrawableRes val iconRes:Int) {
     HOME("home","Home",R.drawable.ic_ph_house_simple),
-    FOCUS("focus","Focus",R.drawable.ic_ph_timer),
     EXAMS("exams","Exams",R.drawable.ic_ph_folder_simple),
+    FOCUS("focus","Focus",R.drawable.ic_ph_timer),
     CALENDAR("calendar","Calendar",R.drawable.ic_ph_calendar_dots)
 }
 

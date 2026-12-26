@@ -23,11 +23,22 @@ import com.kairos.app.ui.theme.LocalKairosColors
 import androidx.compose.material.icons.rounded.Person
 import com.kairos.app.ui.kairos2.KairoGlassSample
 import android.app.TimePickerDialog
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.rounded.Info
+import com.kairos.app.data.calendar.SystemCalendarAccount
+import com.kairos.app.data.preferences.AutoBackupFrequency
+import com.kairos.app.platform.AppUpdater
+import com.kairos.app.platform.InstallLaunchResult
+import com.kairos.app.platform.UpdateCheckOutcome
+import com.kairos.app.platform.UpdateDownloadOutcome
+import com.kairos.app.ui.theme.paletteFor
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
@@ -154,15 +165,30 @@ fun SettingsOverlayV2(
     onRevisionRemindersEnabled: (Boolean) -> Unit,
     onInactivityReminderEnabled: (Boolean) -> Unit,
     onCalendarPreferences: (defaultPriority: Int, twoWaySync: Boolean) -> Unit,
+    writableCalendars: List<SystemCalendarAccount> = emptyList(),
+    onSetCalendarPriority: (String, Int) -> Unit = { _, _ -> },
+    onSelectExamCalendar: (Long) -> Unit = {},
+    onSyncAllExamsToCalendar: () -> Unit = {},
     onRequestCalendarPermission: () -> Unit,
     onTriggerCreateBackup: () -> Unit,
     onTriggerRestoreBackup: () -> Unit,
+    onPickAutoBackupDestination: () -> Unit = {},
+    onAutoBackupFrequency: (AutoBackupFrequency) -> Unit = {},
+    onRunAutoBackupNow: () -> Unit = {},
     onConfirmRestoreBackup: () -> Unit,
     onCancelRestorePreview: () -> Unit
 ) {
     val context = LocalContext.current
     val reducedMotion = rememberReducedMotion()
     val scope = rememberCoroutineScope()
+
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateAvailable by remember { mutableStateOf<UpdateCheckOutcome.UpdateAvailable?>(null) }
+    var updateDownloading by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableStateOf(0f) }
+    var updateProgressLabel by remember { mutableStateOf("") }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var pendingInstallFile by remember { mutableStateOf<File?>(null) }
 
     var activeSection by remember { mutableStateOf(SettingsPanelSection.ROOT) }
     var visible by remember { mutableStateOf(false) }
@@ -295,18 +321,32 @@ fun SettingsOverlayV2(
                                     }
                                 }
                                 SettingsCategoryRow(
-                                    "Check for updates",
+                                    if (updateChecking) "Checking for updates…" else "Check for updates",
                                     "Version ${BuildConfig.VERSION_NAME}",
                                     Icons.Rounded.Info,
                                 ) {
+                                    if (updateChecking || updateDownloading) return@SettingsCategoryRow
                                     onPlaySfx(KairosSfxEvent.GENERAL_TAP)
-                                    val releasePage = Uri.parse("https://github.com/notdropkun/Kairo/releases/latest")
-                                    val browserIntent = Intent(Intent.ACTION_VIEW, releasePage)
-                                        .addCategory(Intent.CATEGORY_BROWSABLE)
-                                    try {
-                                        context.startActivity(browserIntent)
-                                    } catch (_: ActivityNotFoundException) {
-                                        Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+                                    updateChecking = true
+                                    updateError = null
+                                    scope.launch {
+                                        val result = AppUpdater.checkLatestRelease()
+                                        updateChecking = false
+                                        when (result) {
+                                            is UpdateCheckOutcome.UpToDate -> {
+                                                Toast.makeText(
+                                                    context,
+                                                    "You're on the latest version (v${result.version})",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                            is UpdateCheckOutcome.UpdateAvailable -> {
+                                                updateAvailable = result
+                                            }
+                                            is UpdateCheckOutcome.Error -> {
+                                                updateError = result.message
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -349,7 +389,7 @@ fun SettingsOverlayV2(
                             }
 
                             SettingsPanelSection.APPEARANCE -> {
-                                Text("Theme Mode", color = Kairos2Tokens.MutedGray, fontSize = 12.sp)
+                                Text("Theme Mode", color = colors.textSecondary, fontSize = 12.sp)
                                 GlideSelect(
                                     options = listOf("Dark Graphite", "Light"),
                                     selectedIndex = if (preferences.themeMode == ThemeMode.DARK) 0 else 1,
@@ -358,31 +398,125 @@ fun SettingsOverlayV2(
                                         onThemeMode(if (it == 0) ThemeMode.DARK else ThemeMode.LIGHT)
                                     }
                                 )
-                                Text("Accent", color = Kairos2Tokens.MutedGray, fontSize = 12.sp)
+                                // Live preview card showing current surface + accent harmony
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(colors.surface)
+                                        .border(1.dp, colors.border, RoundedCornerShape(16.dp))
+                                        .padding(14.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            "Preview",
+                                            color = colors.textPrimary,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Box(Modifier.size(12.dp).clip(CircleShape).background(colors.accent))
+                                            Box(Modifier.size(12.dp).clip(CircleShape).background(colors.gold))
+                                            Box(Modifier.size(12.dp).clip(CircleShape).background(colors.emerald))
+                                        }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(
+                                            Modifier.clip(RoundedCornerShape(999.dp))
+                                                .background(colors.accent)
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        ) { Text("Start Focus", color = colors.onAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                        Box(
+                                            Modifier.clip(RoundedCornerShape(999.dp))
+                                                .background(colors.accentSoft)
+                                                .border(1.dp, colors.accent.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        ) { Text("45 min", color = colors.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium) }
+                                    }
+                                }
+                                Text(
+                                    if (preferences.themeMode == ThemeMode.DARK) "Dark Palettes (${DarkAccent.entries.size})"
+                                    else "Light Palettes (${LightAccent.entries.size})",
+                                    color = colors.textSecondary,
+                                    fontSize = 12.sp
+                                )
                                 if (preferences.themeMode == ThemeMode.DARK) {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         DarkAccent.entries.forEach { acc ->
-                                            FilterChip(
-                                                selected = preferences.darkAccent == acc,
-                                                onClick = {
-                                                    onPlaySfx(KairosSfxEvent.GENERAL_TAP)
-                                                    onDarkAccent(acc)
-                                                },
-                                                label = { Text(if (acc == DarkAccent.MERCURY) "Liquid Mercury" else acc.name.lowercase().replaceFirstChar { it.uppercase() }) }
-                                            )
+                                            val preview = paletteFor(ThemeMode.DARK, acc, preferences.lightAccent)
+                                            val selected = preferences.darkAccent == acc
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(preview.surfaceElevated)
+                                                    .border(
+                                                        width = if (selected) 1.5.dp else 1.dp,
+                                                        color = if (selected) preview.accent else preview.border,
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    )
+                                                    .clickable {
+                                                        onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                                        onDarkAccent(acc)
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                            ) {
+                                                Box(Modifier.size(16.dp).clip(CircleShape).background(preview.accent))
+                                                Box(Modifier.size(8.dp).clip(CircleShape).background(preview.gold))
+                                                Text(
+                                                    acc.label,
+                                                    color = if (selected) preview.accent else preview.textPrimary,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                                )
+                                            }
                                         }
                                     }
                                 } else {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
                                         LightAccent.entries.forEach { acc ->
-                                            FilterChip(
-                                                selected = preferences.lightAccent == acc,
-                                                onClick = {
-                                                    onPlaySfx(KairosSfxEvent.GENERAL_TAP)
-                                                    onLightAccent(acc)
-                                                },
-                                                label = { Text(acc.name.replace('_', ' ')) }
-                                            )
+                                            val preview = paletteFor(ThemeMode.LIGHT, preferences.darkAccent, acc)
+                                            val selected = preferences.lightAccent == acc
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(preview.surface)
+                                                    .border(
+                                                        width = if (selected) 1.5.dp else 1.dp,
+                                                        color = if (selected) preview.accent else preview.border,
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    )
+                                                    .clickable {
+                                                        onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                                        onLightAccent(acc)
+                                                    }
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                            ) {
+                                                Box(Modifier.size(16.dp).clip(CircleShape).background(preview.accent))
+                                                Box(Modifier.size(8.dp).clip(CircleShape).background(preview.gold))
+                                                Text(
+                                                    acc.label,
+                                                    color = if (selected) preview.accent else preview.textPrimary,
+                                                    fontSize = 12.sp,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -518,7 +652,11 @@ fun SettingsOverlayV2(
                                 SettingsToggleRow("Revision Reminders", preferences.revisionRemindersEnabled, onRevisionRemindersEnabled)
                                 SettingsToggleRow("Gentle 2-Day Inactivity Check-in", preferences.inactivityReminderEnabled, onInactivityReminderEnabled)
                                 Text(
-                                    text = "Calm local notifications only — never punitive, never resets focus progress, and adapts quietly.",
+                                    text = if (preferences.kaiVoicePack == KaiVoicePack.CHILL) {
+                                        "Chill mode is active — Kai will playfully roast you when you dodge your exams or go MIA."
+                                    } else {
+                                        "Calm mode is active — gentle, encouraging local reminders. Switch Kai Voice Pack to Chill for cocky roasts."
+                                    },
                                     color = Kairos2Tokens.MutedGray,
                                     fontSize = 11.sp,
                                     lineHeight = 16.sp
@@ -548,6 +686,58 @@ fun SettingsOverlayV2(
                                         shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth().height(46.dp)
                                     ) { Text("Grant Calendar Permission") }
+                                } else {
+                                    val writable = writableCalendars.filter { it.isWritable }
+                                    if (writable.isNotEmpty()) {
+                                        Text("Exam Auto-Sync Calendar", color = colors.textSecondary, fontSize = 12.sp)
+                                        val effectiveTarget = if (writable.size == 1) {
+                                            writable.first().id
+                                        } else {
+                                            preferences.examCalendarId.takeIf { id -> writable.any { it.id == id } } ?: writable.first().id
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            writable.forEach { cal ->
+                                                val prio = preferences.calendarPriorities[cal.priorityKey] ?: preferences.calendarPriorityDefault
+                                                val selected = cal.id == effectiveTarget
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(10.dp))
+                                                        .background(if (selected) colors.accentSoft else colors.surfaceElevated)
+                                                        .border(1.dp, if (selected) colors.accent else colors.border, RoundedCornerShape(10.dp))
+                                                        .clickable {
+                                                            onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                                            onSelectExamCalendar(cal.id)
+                                                        }
+                                                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                                                ) {
+                                                    Column(Modifier.weight(1f)) {
+                                                        Text(cal.displayName, color = colors.textPrimary, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                                                        if (cal.accountName.isNotBlank()) {
+                                                            Text(cal.accountName, color = colors.textSecondary, fontSize = 11.sp)
+                                                        }
+                                                    }
+                                                    TextButton(onClick = { onSetCalendarPriority(cal.priorityKey, prio % 3 + 1) }) {
+                                                        Text(
+                                                            when (prio) { 3 -> "High"; 2 -> "Important"; else -> "Normal" },
+                                                            color = if (selected) colors.accent else colors.textSecondary,
+                                                            fontSize = 11.sp
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        Button(
+                                            onClick = {
+                                                onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                                onSyncAllExamsToCalendar()
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                                            shape = RoundedCornerShape(12.dp),
+                                            modifier = Modifier.fillMaxWidth().height(46.dp)
+                                        ) { Text("Add All Exam Dates to Calendar", fontWeight = FontWeight.Bold) }
+                                    }
                                 }
                             }
 
@@ -581,6 +771,54 @@ fun SettingsOverlayV2(
                                 ) {
                                     Text("Restore Backup (.kairos)", color = Kairos2Tokens.Amethyst, fontWeight = FontWeight.Bold)
                                 }
+                                Spacer(Modifier.height(6.dp))
+                                Text("Automatic Backup (Google Drive / Local)", color = colors.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Pick a file inside Google Drive (or any folder) via Android's document picker — Kairo updates it automatically on your schedule.",
+                                    color = Kairos2Tokens.MutedGray,
+                                    fontSize = 11.sp,
+                                    lineHeight = 16.sp
+                                )
+                                GlideSelect(
+                                    options = AutoBackupFrequency.entries.map { it.label },
+                                    selectedIndex = AutoBackupFrequency.entries.indexOf(preferences.autoBackupFrequency).coerceAtLeast(0),
+                                    onSelect = { idx ->
+                                        onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                        onAutoBackupFrequency(AutoBackupFrequency.entries[idx])
+                                    }
+                                )
+                                OutlinedButton(
+                                    enabled = !backupInFlight,
+                                    onClick = {
+                                        onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                        onPickAutoBackupDestination()
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().height(46.dp)
+                                ) {
+                                    Text(if (preferences.autoBackupUri.isBlank()) "Choose Drive / Auto-Backup File" else "Change Auto-Backup File")
+                                }
+                                if (preferences.autoBackupUri.isNotBlank()) {
+                                    OutlinedButton(
+                                        enabled = !backupInFlight,
+                                        onClick = {
+                                            onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                                            onRunAutoBackupNow()
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().height(44.dp)
+                                    ) { Text("Back Up Now") }
+                                    val stamp = if (preferences.lastAutoBackupMs > 0L) {
+                                        Instant.ofEpochMilli(preferences.lastAutoBackupMs)
+                                            .atZone(ZoneId.systemDefault())
+                                            .format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))
+                                    } else "Never"
+                                    Text(
+                                        text = "Last auto-backup: $stamp" + if (preferences.lastAutoBackupStatus.isNotBlank()) " • ${preferences.lastAutoBackupStatus}" else "",
+                                        color = Kairos2Tokens.MutedGray,
+                                        fontSize = 11.sp
+                                    )
+                                }
                                 Text(
                                     text = "Note: Android OS permissions (Overlay, Notifications, Calendar) and home-screen widgets are OS-managed and must be re-granted/pinned manually after uninstalling.",
                                     color = Kairos2Tokens.MutedGray.copy(alpha = 0.85f),
@@ -594,6 +832,140 @@ fun SettingsOverlayV2(
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+
+    // In-app GitHub Releases Updater Dialog (never falls back to browser)
+    updateAvailable?.let { update ->
+        AlertDialog(
+            containerColor = Kairos2Tokens.GraphiteElevated,
+            onDismissRequest = { if (!updateDownloading) updateAvailable = null },
+            title = { Text("Update available: v${update.version}", color = Kairos2Tokens.OffWhite) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (update.notes.isNotBlank()) update.notes else "A newer signed release of Kairo is ready to install.",
+                        color = Kairos2Tokens.MutedGray,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                    if (updateDownloading) {
+                        LinearProgressIndicator(
+                            progress = { updateProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = colors.accent
+                        )
+                        Text(
+                            text = updateProgressLabel.ifBlank { "${(updateProgress * 100).toInt()}%" },
+                            color = colors.accent,
+                            fontFamily = Kairos2Tokens.SpaceMonoFamily,
+                            fontSize = 11.sp
+                        )
+                    }
+                    pendingInstallFile?.let { file ->
+                        Text(
+                            text = "Downloaded. Tap Install if you just granted 'Install unknown apps'.",
+                            color = colors.accent,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !updateDownloading,
+                    onClick = {
+                        val ready = pendingInstallFile
+                        if (ready != null && ready.isFile) {
+                            when (val res = AppUpdater.launchInstaller(context, ready)) {
+                                InstallLaunchResult.Launched -> {
+                                    pendingInstallFile = null
+                                    updateAvailable = null
+                                }
+                                InstallLaunchResult.NeedsUnknownSourcePermission -> {
+                                    Toast.makeText(
+                                        context,
+                                        "Allow 'Install unknown apps' for Kairo, then tap Install again.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                                is InstallLaunchResult.Failed -> {
+                                    updateError = res.message
+                                }
+                            }
+                            return@Button
+                        }
+                        updateDownloading = true
+                        updateProgress = 0f
+                        updateProgressLabel = "Starting download…"
+                        scope.launch {
+                            val dl = AppUpdater.downloadApk(context, update.version, update.asset) { frac, got, total ->
+                                updateProgress = frac
+                                updateProgressLabel = if (total > 0L) {
+                                    "%.1f / %.1f MB (%d%%)".format(
+                                        Locale.US,
+                                        got / (1024f * 1024f),
+                                        total / (1024f * 1024f),
+                                        (frac * 100).toInt()
+                                    )
+                                } else {
+                                    "%.1f MB".format(Locale.US, got / (1024f * 1024f))
+                                }
+                            }
+                            updateDownloading = false
+                            when (dl) {
+                                is UpdateDownloadOutcome.ReadyToInstall -> {
+                                    when (val res = AppUpdater.launchInstaller(context, dl.apkFile)) {
+                                        InstallLaunchResult.Launched -> {
+                                            pendingInstallFile = null
+                                            updateAvailable = null
+                                        }
+                                        InstallLaunchResult.NeedsUnknownSourcePermission -> {
+                                            pendingInstallFile = dl.apkFile
+                                            Toast.makeText(
+                                                context,
+                                                "Allow 'Install unknown apps' for Kairo, then tap Install.",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
+                                        is InstallLaunchResult.Failed -> {
+                                            updateError = res.message
+                                        }
+                                    }
+                                }
+                                is UpdateDownloadOutcome.Error -> {
+                                    updateError = dl.message
+                                    updateAvailable = null
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        when {
+                            updateDownloading -> "Downloading…"
+                            pendingInstallFile != null -> "Install"
+                            else -> "Download & Install"
+                        }
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !updateDownloading, onClick = {
+                    pendingInstallFile = null
+                    updateAvailable = null
+                }) { Text("Later") }
+            }
+        )
+    }
+
+    updateError?.let { err ->
+        AlertDialog(
+            containerColor = Kairos2Tokens.GraphiteElevated,
+            onDismissRequest = { updateError = null },
+            title = { Text("Update check failed", color = Kairos2Tokens.OffWhite) },
+            text = { Text(err, color = Kairos2Tokens.MutedGray, fontSize = 13.sp) },
+            confirmButton = { TextButton(onClick = { updateError = null }) { Text("OK") } }
+        )
     }
 
     // Restore Preview Confirmation Dialog
