@@ -4,7 +4,7 @@ Any coding agent working in this repository reads this file at the start of a se
 
 ## What Kairo is
 
-Kairo (internal package/folder: `Kairos`, `com.kairos.app`) is an offline-first native Android study workspace built with Kotlin, Jetpack Compose, Material 3, and Room SQLite v10. It declares zero accounts, zero cloud SDKs, and zero telemetry; the only network permission (`INTERNET`) is used solely for the user-initiated GitHub Releases in-app updater (`AppUpdater`, paired with `REQUEST_INSTALL_PACKAGES`).
+Kairo (internal package/folder: `Kairos`, application ID `dev.notdropkun.kairo`, Kotlin namespace `com.kairos.app`) is an offline-first native Android study workspace built with Kotlin, Jetpack Compose, Material 3, and Room SQLite v10. It declares zero accounts, zero cloud SDKs, and zero telemetry; the only network permission (`INTERNET`) is used solely for the user-initiated GitHub Releases in-app updater (`AppUpdater`, paired with `REQUEST_INSTALL_PACKAGES`).
 
 Requires JDK 17 (Temurin), Android SDK Platform `37`, and Build Tools `36.0.0` / `37.0.0`.
 
@@ -12,7 +12,7 @@ Requires JDK 17 (Temurin), Android SDK Platform `37`, and Build Tools `36.0.0` /
 
 - Do not change app behavior, wording, or visuals unless the task asks for it. Keep edits scoped and report what changed.
 - **Privacy & updater scope:** Never add telemetry, analytics, cloud SDKs, or embedded API keys. `INTERNET` and `REQUEST_INSTALL_PACKAGES` are used solely by the user-initiated `AppUpdater` (`https://api.github.com/repos/notdropkun/Kairo/releases/latest` — no browser fallback). `ELEVENLABS_API_KEY` stays empty (`""`).
-- **App ID stability:** Keep `com.kairos.app` (release) and `com.kairos.app.review2` (debug via `applicationIdSuffix = ".review2"`).
+- **App ID stability:** Keep `dev.notdropkun.kairo` (release) and `dev.notdropkun.kairo.review2` (debug via `applicationIdSuffix = ".review2"`). Leave the Kotlin namespace as `com.kairos.app`.
 - **Four home-screen widgets:** `FocusStatsWidgetProvider` (`4x2`), `BentoWidgetProvider` (`Kairo Bento`), `CalendarWidgetProvider` (`4x4`), `QuickNormalFocusWidgetProvider` (`2x1`). Keep all four receivers `android:exported="true"` so launchers can discover and update them. Do not add, remove, or resize them without explicit approval.
 - **Room DB v10 (`kairos_db`):** Historical schemas `app/schemas/com.kairos.app.data.local.KairosDatabase/1.json`..`10.json` are append-only. Any schema change requires a new version, exported schema JSON, and explicit non-destructive `Migration`. Never use `fallbackToDestructiveMigration()`.
 - **Backup safety:** Keep `android:allowBackup="false"`. All export/import goes through `KairosBackupManager` (SAF `.kairos` ZIP v2, reads v1) with checksum verification and rollback.
@@ -23,8 +23,8 @@ Requires JDK 17 (Temurin), Android SDK Platform `37`, and Build Tools `36.0.0` /
 
 Kairo has **no product flavors** — only two build types:
 
-- `debug`: `com.kairos.app.review2` (`:app:assembleDebug`) — never published
-- `release`: `com.kairos.app` (`:app:assembleRelease`) — the only shipped APK, with R8 minification and resource shrinking
+- `debug`: `dev.notdropkun.kairo.review2` (`:app:assembleDebug`) — never published
+- `release`: `dev.notdropkun.kairo` (`:app:assembleRelease`) — the only shipped APK, with R8 minification and resource shrinking
 
 ## "Publish this APK"
 
@@ -91,7 +91,7 @@ Tools live in `%LOCALAPPDATA%\Android\Sdk\build-tools\36.0.0\` (or `37.0.0\`): `
 aapt2 dump badging app\build\outputs\apk\release\app-release.apk
 ```
 
-Must show `package: name='com.kairos.app'`, `versionCode='<new>'`, `versionName='<new>'`, `application-label:'Kairo'`, and **no** `application-debuggable`.
+Must show `package: name='dev.notdropkun.kairo'`, `versionCode='<new>'`, `versionName='<new>'`, `application-label:'Kairo'`, and **no** `application-debuggable`.
 
 2. **Permissions (only expected updater + offline permissions):**
 
@@ -160,6 +160,6 @@ Expect `isDraft: false`, `isLatest: true`, HTTP `200`, matching `Content-Length`
 - Generate a new keystore (breaks in-place updates for existing installs).
 - Reuse or lower `versionCode`, or reuse a published `versionName`.
 - Overwrite or delete an asset on a published release — ship a new patch version instead.
-- Publish a debug build (`com.kairos.app.review2`).
+- Publish a debug build (`dev.notdropkun.kairo.review2`).
 - Print, copy, or commit `release/kairos-release-key.jks`, `release/keystore.properties`, passwords, or `local.properties`.
 - Touch historical `app/schemas/` JSON files (`1.json`..`10.json`) or `docs/mockups/`.

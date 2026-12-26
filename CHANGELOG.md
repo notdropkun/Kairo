@@ -2,6 +2,12 @@
 
 All notable releases of **Kairo** are documented here.
 
+## [1.1.1] — 2026-12-26
+
+### Changed
+- **New package ID (`dev.notdropkun.kairo`):** Renamed the release application ID from `com.kairos.app` to `dev.notdropkun.kairo` (Kotlin namespace remains `com.kairos.app`; debug builds use `dev.notdropkun.kairo.review2`).
+- **Breaking install change:** Because the package ID changed, **old builds (`com.kairos.app` / `com.kairos.app.review2`) must be uninstalled first** before installing this release. Existing app data is not migrated across package IDs.
+
 ## [1.2.0] — 2026-12-26
 
 ### Added
