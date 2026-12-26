@@ -13,7 +13,7 @@ Generates Kai's **228-line** expressive American/mid-Atlantic male voice library
 3. Run cells 1–2 and upload `dialogue_kai.json` + `generate_kai_voices.py` from `tools/voice/`.
 4. Run cell 3 to audition 5 emotion registers (`Ryan` default; flip `SPEAKER = 'Aiden'` if you want to compare).
 5. Run cells 4–5 to render all 228 WAVs and download `kai_voice_wavs.zip`.
-6. Drop `kai_voice_wavs.zip` into `C:\Users\Tesseract\Documents\Kairos\tools\voice\` and tell me it's ready.
+6. Drop `kai_voice_wavs.zip` into `tools/voice/` and tell me it's ready.
 
 ## Local Mastering & Verification (run after dropping the zip)
 ```powershell
