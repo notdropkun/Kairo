@@ -163,3 +163,8 @@ Expect `isDraft: false`, `isLatest: true`, HTTP `200`, matching `Content-Length`
 - Publish a debug build (`dev.notdropkun.kairo.review2`).
 - Print, copy, or commit `release/kairos-release-key.jks`, `release/keystore.properties`, passwords, or `local.properties`.
 - Touch historical `app/schemas/` JSON files (`1.json`..`10.json`) or `docs/mockups/`.
+
+
+## Local machine details
+
+Never commit local machine details. No absolute local paths (such as C:\Users\<name>\...), no Windows usernames, no machine names, in any file, commit message, README, example, screenshot or notebook. Use relative paths or a placeholder like <project-root>. Check the diff for these before every commit and remove any you find.
