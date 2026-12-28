@@ -7,8 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/notdropkun/Kairo/releases/latest">
-    <img src="https://img.shields.io/badge/Download-v1.2.1_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.2.1 APK" />
+  <a href="https://github.com/notdropkun/Kairo/releases/tag/v1.3.0">
+    <img src="https://img.shields.io/badge/Download-v1.3.0_APK-A5CAFF?style=for-the-badge&labelColor=101115&logo=android&logoColor=A5CAFF" alt="Download v1.3.0 APK" />
   </a>
   <img src="https://img.shields.io/badge/Android-10%E2%80%9317_(API_29%E2%80%9337)-34A87F?style=for-the-badge&labelColor=101115" alt="Android 10 to 17" />
   <img src="https://img.shields.io/badge/Kotlin-Jetpack_Compose-A5CAFF?style=for-the-badge&labelColor=101115&logo=kotlin&logoColor=A5CAFF" alt="Kotlin and Jetpack Compose" />
@@ -98,7 +98,7 @@ flowchart LR
 
 ## Quick start
 
-Download the signed release APK from [GitHub Releases](https://github.com/notdropkun/Kairo/releases/latest).
+Download the signed [Kairo 1.3.0 APK](https://github.com/notdropkun/Kairo/releases/download/v1.3.0/Kairo-1.3.0.apk).
 
 ### Included vs. excluded in this repository
 
@@ -114,13 +114,16 @@ Download the signed release APK from [GitHub Releases](https://github.com/notdro
 
 ```powershell
 # Install signed release APK (Android 10 / API 29 or newer)
-adb install -r Kairo-v1.2.1.apk
+curl.exe -fL -o Kairo-1.3.0.apk https://github.com/notdropkun/Kairo/releases/download/v1.3.0/Kairo-1.3.0.apk
+adb install -r Kairo-1.3.0.apk
 ```
 
-Verify the download checksum against `SHA256SUMS.txt` or the release notes before sideloading:
+Verify the download against the SHA-256 below or the `SHA256SUMS.txt` file in the release before sideloading.
+
+**SHA-256:** `aa81aafd72a7d8e3964e0e5f84dd196ed3107e82966e42193f983f799aaa7468`
 
 ```powershell
-certutil -hashfile Kairo-v1.2.1.apk SHA256
+certutil -hashfile Kairo-1.3.0.apk SHA256
 ```
 
 ---
@@ -223,7 +226,7 @@ Kairo/
 | :--- | :--- |
 | Floating YouTube Pill does not start tracking | Grant both **Display over other apps** and **Notification access** in Settings → Calendars & Permissions |
 | Today's calendar highlight differs after midnight | Kairo groups study logs by the `04:00` study-day boundary while Calendar highlights the civil date |
-| Installing a release APK fails over an older test build | Uninstall the debug/test package first (`adb uninstall dev.notdropkun.kairo`) before installing `v1.2.1` |
+| Android reports a signature conflict | Back up your Kairo data before removing an installation signed with a different key. Then install the signed release APK. |
 | Gradle fails looking for keystore | Copy your signing config into `release/keystore.properties` or set `ANDROID_KEYSTORE_*` environment variables |
 
 ---

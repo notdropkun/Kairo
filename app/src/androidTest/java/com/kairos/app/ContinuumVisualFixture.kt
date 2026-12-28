@@ -1,5 +1,6 @@
 package com.kairos.app
 
+import android.content.Context
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,24 +12,41 @@ import com.kairos.app.data.local.RevisionBlockEntity
 import com.kairos.app.data.local.StudyPlanTaskEntity
 import com.kairos.app.data.local.SubjectPaperEntity
 import com.kairos.app.data.local.SyllabusTopicEntity
+import dagger.hilt.android.testing.HiltAndroidRule
+import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.time.LocalDate
 import java.time.ZoneId
+import javax.inject.Inject
 
+@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class ContinuumVisualFixture {
+    @get:Rule
+    val hiltRule = HiltAndroidRule(this)
+
+    @Inject
+    lateinit var container: AppContainer
+
+    @Before
+    fun init() {
+        hiltRule.inject()
+    }
+
     @Test
     fun populateEmptyReviewApp(): Unit = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("continuumVisualFixture") == "true")
-        val app = ApplicationProvider.getApplicationContext<KairosApplication>()
-        check(app.packageName == "dev.notdropkun.kairo.review2")
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        check(context.packageName == "dev.notdropkun.kairo.review2")
         val zone = ZoneId.of("America/New_York")
         val today = LocalDate.now(zone)
-        val dao = app.container.dao
-        app.container.database.withTransaction {
+        val dao = container.dao
+        container.database.withTransaction {
             check(dao.getAllExamGroupsRaw().isEmpty() && dao.getAllSessionsRaw().isEmpty())
             val exam = ExamGroupEntity(id = "fixture-exam", title = "Continuum test exam")
             dao.upsertExamGroup(exam)
@@ -69,7 +87,7 @@ class ContinuumVisualFixture {
                 )
             })
         }
-        app.container.preferencesRepository.setHasSeenIntro(true)
-        app.container.preferencesRepository.setRevisionRemindersEnabled(true)
+        container.preferencesRepository.setHasSeenIntro(true)
+        container.preferencesRepository.setRevisionRemindersEnabled(true)
     }
 }

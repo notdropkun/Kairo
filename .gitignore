@@ -2,6 +2,11 @@
 .kotlin/
 **/build/
 local.properties
+.env
+.env.*
+__pycache__/
+*.pyc
+*.log
 *.apk
 *.aab
 *.jks

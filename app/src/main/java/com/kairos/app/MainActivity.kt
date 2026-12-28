@@ -70,6 +70,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,8 @@ import com.kairos.app.ui.components.ResourceBookmarkDialog
 import com.kairos.app.data.local.TopicStatus
 import com.kairos.app.data.preferences.ThemeMode
 import com.kairos.app.focus.FocusHapticEvent
+import com.kairos.app.focus.FocusPhase
+import com.kairos.app.notifications.StudyReminderScheduler
 import com.kairos.app.ui.KairosViewModel
 import com.kairos.app.ui.StartupRoute
 import com.kairos.app.ui.bits.SwipeToast
@@ -118,6 +121,7 @@ import com.kairos.app.ui.voice.KaiTourStop
 import com.kairos.app.ui.voice.KairoGuidedTourOverlay
 import com.kairos.app.ui.voice.LocalKaiTourAnchors
 import com.kairos.app.widget.KairosWidgetUpdater
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
 private enum class KairosTab(
@@ -129,10 +133,12 @@ private enum class KairosTab(
     CALENDAR(Kairos2NavTab.CALENDAR)
 }
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val viewModel: KairosViewModel by viewModels()
     private val pendingWidgetAction = mutableStateOf<Pair<String, java.time.LocalDate?>?>(null)
+    private val pendingStudyMethods = mutableStateOf(false)
     private val pendingBookmark = mutableStateOf<Pair<String, String>?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -264,7 +270,8 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(viewModel.focusCoordinator) {
                 viewModel.focusCoordinator.haptics.collect { event ->
                     when (event) {
-                        FocusHapticEvent.BlockCompleteRestStart -> viewModel.playSfx(KairosSfxEvent.FOCUS_COMPLETE)
+                        FocusHapticEvent.BlockCompleteRestStart, FocusHapticEvent.StarterComplete ->
+                            viewModel.playSfx(KairosSfxEvent.FOCUS_COMPLETE)
                         FocusHapticEvent.NoteSaved -> viewModel.playSfx(KairosSfxEvent.GENERAL_TAP)
                         else -> Unit
                     }
@@ -327,6 +334,7 @@ class MainActivity : ComponentActivity() {
                         var showSettings by remember { mutableStateOf(false) }
                         var requestedPlanDate by remember { mutableStateOf<java.time.LocalDate?>(null) }
                         var requestedFocus by remember { mutableStateOf<StudyFocusTarget?>(null) }
+                        var showStudyPresets by rememberSaveable { mutableStateOf(false) }
                         var planOpenRequest by remember { mutableIntStateOf(0) }
                         var tourStop by remember { mutableStateOf<KaiTourStop?>(null) }
                         LaunchedEffect(tourActive) {
@@ -340,6 +348,7 @@ class MainActivity : ComponentActivity() {
                         val navigateToTab: (KairosTab) -> Unit = { target ->
                             showHistory = false
                             showSettings = false
+                            showStudyPresets = false
                             val idx = target.ordinal
                             if (pagerState.currentPage != idx || pagerState.targetPage != idx) {
                                 scope.launch {
@@ -359,6 +368,15 @@ class MainActivity : ComponentActivity() {
                                 navigateToTab(KairosTab.FOCUS)
                             } else viewModel.showToast("Finish the current session before switching study context")
                         }
+                        val openStudyMethods = pendingStudyMethods.value
+                        LaunchedEffect(openStudyMethods) {
+                            if (openStudyMethods) {
+                                requestedFocus = null
+                                navigateToTab(KairosTab.FOCUS)
+                                showStudyPresets = viewModel.focusCoordinator.state.value.phase == FocusPhase.IDLE
+                                pendingStudyMethods.value = false
+                            }
+                        }
                         pendingBookmark.value?.let { (title, url) ->
                             ResourceBookmarkDialog(
                                 state = state,
@@ -369,11 +387,11 @@ class MainActivity : ComponentActivity() {
                             )
                         }
 
-                        BackHandler(enabled = showHistory || pagerState.currentPage != 0) {
-                            if (showHistory) {
-                                showHistory = false
-                            } else {
-                                navigateToTab(KairosTab.HOME)
+                        BackHandler(enabled = showHistory || showStudyPresets || pagerState.currentPage != 0) {
+                            when {
+                                showHistory -> showHistory = false
+                                showStudyPresets -> showStudyPresets = false
+                                else -> navigateToTab(KairosTab.HOME)
                             }
                         }
 
@@ -479,7 +497,7 @@ class MainActivity : ComponentActivity() {
                                     HorizontalPager(
                                         state = pagerState,
                                         beyondViewportPageCount = 1,
-                                        userScrollEnabled = !tourActive,
+                                        userScrollEnabled = !tourActive && !showStudyPresets,
                                         modifier = Modifier.fillMaxSize()
                                     ) { page ->
                                         val tab = KairosTab.entries[page]
@@ -517,13 +535,21 @@ class MainActivity : ComponentActivity() {
                                                     contentPadding = innerPadding,
                                                     contextRequest = requestedFocus,
                                                     onContextApplied = { requestedFocus = null },
+                                                    showStudyPresets = showStudyPresets,
+                                                    onOpenPresets = { showStudyPresets = true },
+                                                    onClosePresets = { showStudyPresets = false },
                                                     onRequestNotificationsPermission = requestNotificationsIfNeeded,
+                                                    onSetStudyReminderTime = { viewModel.setStudyReminderTime(it) },
                                                     onPlaySfx = { viewModel.playSfx(it) },
                                                     onSetFocusMinutes = { mins ->
                                                         viewModel.setFocusCycle(mins, state.preferences.defaultRestMinutes)
                                                     },
                                                     onStartNormal = { stopwatch, paper, topic, mins ->
                                                         viewModel.startNormalFocus(stopwatch, paper, topic, mins)
+                                                    },
+                                                    onStartStudyMethod = { method, paper, topic ->
+                                                        viewModel.startNormalFocus(false, paper, topic, studyMethod = method)
+                                                        showStudyPresets = false
                                                     },
                                                     onStartYoutube = { paper, topic ->
                                                         viewModel.startYoutubeFloatingMode(paper, topic)
@@ -836,6 +862,7 @@ class MainActivity : ComponentActivity() {
         com.kairos.app.platform.AppUpdater.consumePendingCleanup(this)
         viewModel.refreshPermissionState()
         viewModel.recordForegroundOpen()
+        viewModel.ensureStudyReminderScheduled()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -845,6 +872,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.action == StudyReminderScheduler.ACTION_OPEN_STUDY_METHODS) pendingStudyMethods.value = true
         val widgetAction = intent?.getStringExtra(KairosWidgetUpdater.EXTRA_WIDGET_ACTION)
         if (!widgetAction.isNullOrBlank()) {
             val date = intent.getStringExtra(KairosWidgetUpdater.EXTRA_CALENDAR_DATE)

@@ -1,10 +1,15 @@
 import java.io.File
 import java.util.Properties
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("com.google.dagger.hilt.android")
+    id("com.dropbox.dropshots")
+    jacoco
 }
 
 val elevenLabsDefaultKey = "" // Never bake private API keys into GitHub APK builds; offline voice packs live in assets/voice/
@@ -25,10 +30,22 @@ android {
         applicationId = "dev.notdropkun.kairo"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.2.1"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 5
+        versionName = "1.3.0"
+        testInstrumentationRunner = "com.kairos.app.HiltTestRunner"
         buildConfigField("String", "ELEVENLABS_API_KEY", "\"$elevenLabsDefaultKey\"")
+    }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        screenshotTests.create("screenshotTest") {
+            engineVersion = "0.0.1-alpha16"
+            targetVariants.add("debug")
+            dependencies {
+                implementation("androidx.compose.ui:ui-tooling:1.10.6")
+                implementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+            }
+        }
     }
 
     buildFeatures {
@@ -74,6 +91,8 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("release")
+            // Keep repository metadata out of the distributed APK.
+            vcsInfo.include = false
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -91,7 +110,11 @@ ksp {
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(composeBom)
+    testImplementation(composeBom)
     androidTestImplementation(composeBom)
+
+    implementation("com.google.dagger:hilt-android:2.61")
+    ksp("com.google.dagger:hilt-android-compiler:2.61")
 
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui")
@@ -115,9 +138,54 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core-ktx:1.7.0")
+    testImplementation("androidx.test.ext:junit:1.3.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("com.google.dagger:hilt-android-testing:2.61")
+    kspTest("com.google.dagger:hilt-android-compiler:2.61")
+
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test:core-ktx:1.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.4.1")
+    androidTestImplementation("com.google.dagger:hilt-android-testing:2.61")
+    kspAndroidTest("com.google.dagger:hilt-android-compiler:2.61")
+    androidTestImplementation("com.dropbox.dropshots:dropshots:0.6.0")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+jacoco {
+    toolVersion = "0.8.13"
+}
+
+tasks.withType<Test>().configureEach {
+    configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "Generates JaCoCo coverage reports for local unit tests."
+    dependsOn("testDebugUnitTest")
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+    val compiledKotlin = layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")
+    val runtimeClasses = layout.buildDirectory.dir("intermediates/classes/debug/transformDebugClassesWithAsm/dirs")
+    classDirectories.setFrom(
+        fileTree(runtimeClasses) {
+            // Report Kotlin sources using the Hilt-transformed bytecode that the tests execute.
+            include { it.isDirectory || compiledKotlin.get().file(it.path).asFile.isFile }
+            exclude("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/*_Factory*", "**/*_Hilt*", "**/hilt_aggregated_deps/**")
+        }
+    )
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(fileTree(layout.buildDirectory.dir("jacoco")) { include("testDebugUnitTest.exec") })
 }

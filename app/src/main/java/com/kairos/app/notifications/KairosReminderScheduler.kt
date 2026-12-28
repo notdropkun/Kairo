@@ -311,6 +311,14 @@ class KairosReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val container = (context.applicationContext as? KairosApplication)?.container
+                if (action == StudyReminderScheduler.ACTION_DAILY_STUDY_REMINDER) {
+                    if (container != null) StudyReminderScheduler.onAlarm(context, intent, container)
+                    return@launch
+                }
+                if (container != null && action != KairosReminderScheduler.ACTION_DAILY_CHECK) {
+                    StudyReminderScheduler.reschedule(context, container.preferencesRepository)
+                }
                 KairosReminderScheduler.scheduleDailyCheck(context)
                 KairosReminderScheduler.evaluateAndDispatchToday(context)
             } finally {
@@ -322,6 +330,7 @@ class KairosReminderReceiver : BroadcastReceiver() {
     private companion object {
         val ALLOWED_ACTIONS = setOf(
             KairosReminderScheduler.ACTION_DAILY_CHECK,
+            StudyReminderScheduler.ACTION_DAILY_STUDY_REMINDER,
             Intent.ACTION_BOOT_COMPLETED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,

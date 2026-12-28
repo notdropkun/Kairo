@@ -1,12 +1,13 @@
 package com.kairos.app.ui
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.kairos.app.KairosApplication
+import com.kairos.app.AppContainer
 import com.kairos.app.audio.KairosSfxEvent
 import com.kairos.app.backup.BackupPreview
 import com.kairos.app.backup.BackupResult
@@ -62,6 +63,8 @@ import com.kairos.app.focus.FocusRuntimeState
 import com.kairos.app.focus.KairosMediaListenerService
 import com.kairos.app.focus.LectureThumbnailStore
 import com.kairos.app.focus.MediaSessionBridge
+import com.kairos.app.focus.StudyMethod
+import com.kairos.app.notifications.StudyReminderScheduler
 import com.kairos.app.widget.KairosWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -81,7 +84,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -156,9 +163,12 @@ data class KairosUiState(
     val historyBundle: HistoryBundle = HistoryBundle()
 )
 
-class KairosViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class KairosViewModel @Inject constructor(
+    @ApplicationContext appContext: Context,
+    private val container: AppContainer
+) : AndroidViewModel(appContext.applicationContext as Application) {
 
-    private val container = (application as KairosApplication).container
     private val dao = container.dao
     private val prefsRepo = container.preferencesRepository
     private val calendarRepo = container.calendarRepository
@@ -507,9 +517,10 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
         useStopwatch: Boolean,
         paper: SubjectPaperSummary?,
         topic: SyllabusTopicEntity?,
-        overrideMinutes: Int? = null
+        overrideMinutes: Int? = null,
+        studyMethod: StudyMethod = StudyMethod.CUSTOM
     ) {
-        if (overrideMinutes != null && overrideMinutes > 0) {
+        if (studyMethod == StudyMethod.CUSTOM && overrideMinutes != null && overrideMinutes > 0) {
             setFocusCycle(overrideMinutes, uiState.value.preferences.defaultRestMinutes)
         }
         val effectiveStopwatch = useStopwatch || (overrideMinutes == 0)
@@ -520,10 +531,13 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
             subjectName = paper?.paper?.name ?: "General Study",
             topicId = topic?.id,
             topicTitle = topic?.title,
-            overrideMinutes = overrideMinutes
+            overrideMinutes = overrideMinutes,
+            studyMethod = studyMethod
         )
         playSfx(KairosSfxEvent.FOCUS_START)
-        showToast(if (effectiveStopwatch) "Open timer started" else "Focus block started")
+        if (studyMethod == StudyMethod.CUSTOM) {
+            showToast(if (effectiveStopwatch) "Open timer started" else "Focus block started")
+        }
     }
 
     fun startYoutubeFloatingMode(
@@ -1401,6 +1415,15 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
         if (!enabled) com.kairos.app.notifications.KairosReminderScheduler.cancelRevisionNotification(getApplication())
     }
     fun setInactivityReminderEnabled(enabled: Boolean) = viewModelScope.launch { prefsRepo.setInactivityReminderEnabled(enabled) }
+
+    fun setStudyReminderTime(time: LocalTime?) = viewModelScope.launch {
+        prefsRepo.setStudyReminderTime(time)
+        StudyReminderScheduler.reschedule(getApplication(), prefsRepo)
+    }
+
+    fun ensureStudyReminderScheduled() = viewModelScope.launch {
+        StudyReminderScheduler.reschedule(getApplication(), prefsRepo, onlyIfMissing = true)
+    }
     fun setExamCalendarId(calendarId: Long) = viewModelScope.launch {
         prefsRepo.setExamCalendarId(calendarId)
         refreshWidgets()
@@ -1938,7 +1961,10 @@ class KairosViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 _backupPreview.value = null
                 when (res) {
-                    is BackupResult.Success -> showToast(res.message)
+                    is BackupResult.Success -> {
+                        StudyReminderScheduler.reschedule(getApplication(), prefsRepo)
+                        showToast(res.message)
+                    }
                     is BackupResult.Failure -> showToast(res.reason)
                 }
             } finally {

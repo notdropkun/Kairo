@@ -1,10 +1,8 @@
 package com.kairos.app
 
-import com.kairos.app.ui.kairos2.ASCII_BRIGHTNESS_RAMP
-import com.kairos.app.ui.kairos2.DailyAsciiArtGenerator
 import com.kairos.app.ui.kairos2.DailyAsciiPreset
+import com.kairos.app.ui.kairos2.DailyAsciiArtGenerator
 import com.kairos.app.ui.kairos2.FocusRotaryMath
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,21 +10,32 @@ import org.junit.Test
 class PhaseBPrototypesTest {
 
     @Test
-    fun `daily ascii art generates deterministic non-empty 84x32 grids for all 12 presets`() {
+    fun `saved scene identifiers still resolve to distinct printable ASCII drawings`() {
+        val savedNames = listOf("SATURN", "SPIRAL_GALAXY", "LUNAR_SURFACE", "LIGHTHOUSE", "JELLYFISH")
+        val scenes = savedNames.map(DailyAsciiPreset::valueOf)
+        val grids = scenes.map(DailyAsciiArtGenerator::getCached)
+        assertEquals(scenes.size, grids.map { it.chars.concatToString() }.toSet().size)
+        grids.forEach { grid ->
+            assertEquals(84 * 32, grid.chars.size)
+            assertTrue(grid.chars.count { it != ' ' } > 100)
+            assertTrue(grid.chars.all { it in ' '..'~' })
+        }
+    }
+
+    @Test
+    fun `daily ascii art rotates deterministically through all drawings`() {
+        val presets = DailyAsciiPreset.entries
+        assertEquals(12, presets.size)
+
         val seen = mutableSetOf<DailyAsciiPreset>()
-        for (day in 0L until 12L) {
+        for (day in 0L until presets.size.toLong()) {
             seen += DailyAsciiPreset.forDayOfYear(day)
         }
-        assertEquals(12, seen.size)
-
-        DailyAsciiPreset.entries.forEach { preset ->
-            val a = DailyAsciiArtGenerator.generate(preset)
-            val b = DailyAsciiArtGenerator.generate(preset)
-            assertEquals(84, a.cols)
-            assertEquals(32, a.rows)
-            assertArrayEquals(a.chars, b.chars)
-            assertTrue(a.chars.any { it != ' ' && ASCII_BRIGHTNESS_RAMP.contains(it) })
-        }
+        assertEquals(presets.size, seen.size)
+        assertEquals(DailyAsciiPreset.forDayOfYear(42L), DailyAsciiPreset.forDayOfYear(42L))
+        assertEquals(DailyAsciiPreset.forDayOfYear(0L), DailyAsciiPreset.forDayOfYear(presets.size.toLong()))
+        assertEquals(DailyAsciiPreset.forDayOfYear(11L), DailyAsciiPreset.forDayOfYear(-1L))
+        assertEquals(DailyAsciiPreset.TOPOLOGY_TORUS, DailyAsciiPreset.forDate(java.time.LocalDate.of(2026, 12, 28)))
     }
 
     @Test

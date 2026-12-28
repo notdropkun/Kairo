@@ -26,6 +26,17 @@ Kairo has **no product flavors** — only two build types:
 - `debug`: `dev.notdropkun.kairo.review2` (`:app:assembleDebug`) — never published
 - `release`: `dev.notdropkun.kairo` (`:app:assembleRelease`) — the only shipped APK, with R8 minification and resource shrinking
 
+## Testing
+
+Run local checks with `--no-daemon`; full details and device-test commands are in `docs/testing.md`.
+
+- Local unit/Robolectric/Compose tests: `.\gradlew.bat :app:testDebugUnitTest --no-daemon`
+- Coverage: `.\gradlew.bat :app:jacocoTestReport --no-daemon`
+- Compose Preview screenshot tests: `.\gradlew.bat :app:testDebugScreenshotTestDefaultTestSuite --no-daemon` (update goldens only for intentional visual changes via `:app:updateDebugScreenshotTestDefaultTestSuite`)
+- Static checks: `.\gradlew.bat :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon`
+- Hilt tests replace `AppModule` with `TestAppModule` (local) or `InstrumentedTestAppModule` (device) using in-memory Room + isolated DataStore. Never point tests at real user data or a dedicated device's database.
+- Instrumented tests require an emulator/device; keep Gradle builds separate from the emulator on the 7.7 GB host (build the APKs first, then install/run, or run `connectedDebugAndroidTest` only where RAM allows).
+
 ## "Publish this APK"
 
 When the user says "publish this APK", "release this", "ship it", or similar, run this whole procedure end to end and report the result. Do not stop partway for confirmation unless a check fails.

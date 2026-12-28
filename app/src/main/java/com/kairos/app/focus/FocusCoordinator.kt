@@ -40,6 +40,7 @@ import java.util.UUID
 
 sealed interface FocusHapticEvent {
     data object BlockCompleteRestStart : FocusHapticEvent
+    data object StarterComplete : FocusHapticEvent
     data object RestComplete : FocusHapticEvent
     data object StillStudyingCheckIn : FocusHapticEvent
     data object NoteSaved : FocusHapticEvent
@@ -117,7 +118,8 @@ class FocusCoordinator(
         topicId: String?,
         topicTitle: String?,
         overrideMinutes: Int? = null,
-        captureLecture: Boolean = true
+        captureLecture: Boolean = true,
+        studyMethod: StudyMethod = StudyMethod.CUSTOM
     ) {
         if (_state.value.phase != FocusPhase.IDLE) return
         val nowEpoch = System.currentTimeMillis()
@@ -129,10 +131,12 @@ class FocusCoordinator(
         sessionBreaks.clear()
         breakSince = null
         val sessionId = UUID.randomUUID().toString()
-        val targetMins = (overrideMinutes ?: currentPrefs.defaultFocusMinutes).coerceIn(0, 180)
-        val effectiveStopwatch = useStopwatch || (mode == FocusMode.NORMAL && targetMins == 0)
+        val method = if (mode == FocusMode.NORMAL) studyMethod else StudyMethod.CUSTOM
+        val targetMins = (method.focusMinutes ?: overrideMinutes ?: currentPrefs.defaultFocusMinutes).coerceIn(0, 180)
+        val effectiveStopwatch = method == StudyMethod.CUSTOM &&
+            (useStopwatch || (mode == FocusMode.NORMAL && targetMins == 0))
         val focusMs = targetMins * 60_000L
-        val restMs = currentPrefs.defaultRestMinutes * 60_000L
+        val restMs = (method.breakMinutes ?: currentPrefs.defaultRestMinutes) * 60_000L
 
         currentJourney.clear()
         activeSegmentInfo = null
@@ -159,6 +163,7 @@ class FocusCoordinator(
             mode = mode,
             manualLecture = mode == FocusMode.YOUTUBE && !automaticLecture,
             useStopwatch = effectiveStopwatch,
+            studyMethod = method,
             subjectPaperId = subjectPaperId,
             subjectName = subjectName.ifBlank { "General Study" },
             topicId = topicId,
@@ -197,7 +202,9 @@ class FocusCoordinator(
         ) {
             youtubePausedSinceElapsedMs = null
             advanceClock()
-            if (_state.value.phase == FocusPhase.RESTING) return
+            if (_state.value.phase == FocusPhase.RESTING || _state.value.phase == FocusPhase.REST_OVER ||
+                _state.value.phase == FocusPhase.STARTER_COMPLETE
+            ) return
             closeActiveLectureSegment(sessionNow())
             _state.update { it.copy(phase = FocusPhase.PAUSED, waitRemainingMs = 0L) }
             persistDraftSession()
@@ -207,6 +214,13 @@ class FocusCoordinator(
 
     fun resumeFocus() {
         val current = _state.value
+        if (finishing) return
+        if (current.phase == FocusPhase.STARTER_COMPLETE) {
+            lastTickElapsedMs = SystemClock.elapsedRealtime()
+            _state.update { it.copy(phase = FocusPhase.FOCUSING, useStopwatch = true) }
+            KairosWidgetUpdater.refreshAll(context)
+            return
+        }
         if (current.phase == FocusPhase.PAUSED ||
             current.phase == FocusPhase.YOUTUBE_PAUSED_PROMPT ||
             current.phase == FocusPhase.STILL_STUDYING_CHECKIN ||
@@ -242,7 +256,7 @@ class FocusCoordinator(
 
     fun addTimePacket(minutes: Int) {
         val current = _state.value
-        if (current.sessionId == null || current.useStopwatch) return
+        if (current.sessionId == null || !current.canAddTimePacket) return
         val allowed = (10 - current.extensionsUsedMin).coerceAtLeast(0)
         val deltaMin = minutes.coerceIn(0, allowed)
         if (deltaMin <= 0) return
@@ -265,10 +279,14 @@ class FocusCoordinator(
     fun skipRestAndContinue() {
         val current = _state.value
         if (current.sessionId == null) return
+        if (current.studyMethod == StudyMethod.FOCUS_53_17) {
+            if (finishing || (current.phase != FocusPhase.RESTING && current.phase != FocusPhase.REST_OVER)) return
+            advanceClock()
+        }
         closeBreak(sessionNow())
         lastTickElapsedMs = SystemClock.elapsedRealtime()
-        val nextFocusMs = currentPrefs.defaultFocusMinutes * 60_000L
-        val nextRestMs = currentPrefs.defaultRestMinutes * 60_000L
+        val nextFocusMs = (current.studyMethod.focusMinutes ?: currentPrefs.defaultFocusMinutes) * 60_000L
+        val nextRestMs = (current.studyMethod.breakMinutes ?: currentPrefs.defaultRestMinutes) * 60_000L
         _state.update {
             it.copy(
                 phase = FocusPhase.FOCUSING,
@@ -318,7 +336,13 @@ class FocusCoordinator(
         }
     }
 
-    fun finishSessionAndOpenReflection() {
+    fun finishSessionAndOpenReflection() = finishSession(showReflection = true)
+
+    fun finishFiveMinuteStart() {
+        if (_state.value.phase == FocusPhase.STARTER_COMPLETE) finishSession(showReflection = false)
+    }
+
+    private fun finishSession(showReflection: Boolean) {
         if (finishing || _state.value.phase == FocusPhase.REFLECTION_PENDING) return
         advanceClock()
         val current = _state.value
@@ -344,7 +368,6 @@ class FocusCoordinator(
         }
 
         val nowEpoch = sessionNow()
-        pendingReflectionSessionId = sessionId
         finishing = true
 
         scope.launch {
@@ -354,13 +377,14 @@ class FocusCoordinator(
                 finishing = false
             }
             if (_state.value.sessionId != sessionId) return@launch
+            pendingReflectionSessionId = sessionId.takeIf { showReflection }
             stopForegroundService()
-            _state.update {
-                it.copy(
+            _state.value = if (showReflection) {
+                current.copy(
                     phase = FocusPhase.REFLECTION_PENDING,
                     lectureJourney = currentJourney.toList()
                 )
-            }
+            } else FocusRuntimeState()
             KairosWidgetUpdater.refreshAll(context)
         }
     }
@@ -491,21 +515,37 @@ class FocusCoordinator(
 
                 // Check block completion (when not open-ended stopwatch)
                 if (!current.useStopwatch && newBlock >= current.targetBlockMs) {
+                    if (current.studyMethod == StudyMethod.FIVE_MINUTE_START) {
+                        _state.update {
+                            it.copy(
+                                phase = FocusPhase.STARTER_COMPLETE,
+                                activeStudyMs = newActive,
+                                blockElapsedMs = current.targetBlockMs
+                            )
+                        }
+                        _haptics.tryEmit(FocusHapticEvent.StarterComplete)
+                        persistDraftSession()
+                        KairosWidgetUpdater.refreshAll(context)
+                        return
+                    }
                     if (current.mode == FocusMode.YOUTUBE) {
                         MediaSessionBridge.pauseYoutube()
                     }
                     closeActiveLectureSegment(sessionNow(nowElapsed))
-                    breakSince = sessionNow(nowElapsed)
-                    _haptics.tryEmit(FocusHapticEvent.BlockCompleteRestStart)
+                    val restMs = (current.studyMethod.breakMinutes ?: currentPrefs.defaultRestMinutes) * 60_000L
+                    val elapsedRestMs = if (current.studyMethod == StudyMethod.FOCUS_53_17) observedDelta - activeDelta else 0L
+                    breakSince = sessionNow(nowElapsed) - elapsedRestMs
+                    if (elapsedRestMs < restMs) _haptics.tryEmit(FocusHapticEvent.BlockCompleteRestStart)
                     _state.update {
                         it.copy(
                             phase = FocusPhase.RESTING,
                             activeStudyMs = newActive,
                             blockElapsedMs = current.targetBlockMs,
-                            restRemainingMs = currentPrefs.defaultRestMinutes * 60_000L,
+                            restRemainingMs = restMs,
                             currentLecture = updatedLecture
                         )
                     }
+                    if (elapsedRestMs > 0L) onTick(elapsedRestMs, nowElapsed)
                     persistDraftSession()
                     KairosWidgetUpdater.refreshAll(context)
                 } else {
