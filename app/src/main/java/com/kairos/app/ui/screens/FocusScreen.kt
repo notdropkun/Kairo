@@ -76,6 +76,7 @@ import com.kairos.app.data.local.SyllabusTopicEntity
 import com.kairos.app.domain.StudyDayCalculator
 import com.kairos.app.focus.FocusCoordinator
 import com.kairos.app.focus.FocusPhase
+import com.kairos.app.focus.StudyMethod
 import com.kairos.app.ui.KairosUiState
 import com.kairos.app.ui.SubjectPaperSummary
 import com.kairos.app.ui.bits.GlideSelect
@@ -84,6 +85,7 @@ import com.kairos.app.ui.voice.kaiTourAnchor
 import com.kairos.app.ui.kairos2.FocusRotaryChronograph
 import com.kairos.app.ui.kairos2.Kairos2Tokens
 import com.kairos.app.ui.theme.LocalKairosColors
+import java.time.LocalTime
 
 /**
  * Spec §5 & §14: Focus V4.
@@ -100,10 +102,15 @@ fun FocusScreen(
     contentPadding: PaddingValues,
     contextRequest: com.kairos.app.domain.StudyFocusTarget?,
     onContextApplied: () -> Unit,
+    showStudyPresets: Boolean,
+    onOpenPresets: () -> Unit,
+    onClosePresets: () -> Unit,
     onRequestNotificationsPermission: () -> Unit,
+    onSetStudyReminderTime: (LocalTime?) -> Unit,
     onPlaySfx: (KairosSfxEvent) -> Unit,
     onSetFocusMinutes: (Int) -> Unit,
     onStartNormal: (useStopwatch: Boolean, paper: SubjectPaperSummary?, topic: SyllabusTopicEntity?, minutes: Int) -> Unit,
+    onStartStudyMethod: (StudyMethod, SubjectPaperSummary?, SyllabusTopicEntity?) -> Unit,
     onStartYoutube: (paper: SubjectPaperSummary?, topic: SyllabusTopicEntity?) -> Unit,
     onStartManualLecture: (paper: SubjectPaperSummary?, topic: SyllabusTopicEntity?) -> Unit,
     onSubmitReflection: (String?, String, String?, String?, ConfidenceRating?, String, Int?) -> Unit,
@@ -150,8 +157,28 @@ fun FocusScreen(
     }
     val activeMode = if (isSessionActive) focus.mode else tourMode ?: selectedTabMode
     val scrollState = rememberScrollState()
+    LaunchedEffect(showStudyPresets) {
+        if (showStudyPresets) selectedTabMode = FocusMode.NORMAL
+    }
     LaunchedEffect(tourMode) {
         if (tourMode != null) scrollState.scrollTo(0)
+    }
+    if (showStudyPresets && focus.phase == FocusPhase.IDLE) {
+        StudyPresetsScreen(
+            contentPadding = contentPadding,
+            reminderTime = state.preferences.studyReminderTime,
+            onBack = onClosePresets,
+            onReminderTimeChanged = { time ->
+                onSetStudyReminderTime(time)
+                if (time != null) onRequestNotificationsPermission()
+            },
+            onStart = { method ->
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onStartStudyMethod(method, selectedPaper, selectedTopic)
+                onRequestNotificationsPermission()
+            }
+        )
+        return
     }
     val totalSessionsToday = remember(
         state.historyBundle.timeline,
@@ -190,7 +217,7 @@ fun FocusScreen(
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 GlideSelect(
-                    options = listOf("Focus", "Lecture Pill"),
+                    options = listOf("Study methods", "Lecture Pill"),
                     selectedIndex = if (activeMode == FocusMode.NORMAL) 0 else 1,
                     enabled = !isSessionActive,
                     onSelect = { idx ->
@@ -349,7 +376,39 @@ fun FocusScreen(
             }
         }
 
-        if (activeMode == FocusMode.NORMAL || (isSessionActive && focus.mode == FocusMode.NORMAL)) {
+        if (activeMode == FocusMode.NORMAL && focus.phase == FocusPhase.IDLE && tourMode == null) {
+            TextButton(
+                onClick = {
+                    onPlaySfx(KairosSfxEvent.GENERAL_TAP)
+                    onOpenPresets()
+                },
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("Presets", color = Kairos2Tokens.Sapphire)
+            }
+        }
+
+        if (focus.phase == FocusPhase.STARTER_COMPLETE) {
+            StudyMethodChoice(
+                title = "Five minutes done",
+                description = "You can keep studying or save these five minutes and stop.",
+                continueLabel = "Keep studying",
+                onContinue = coordinator::resumeFocus,
+                onFinish = coordinator::finishFiveMinuteStart
+            )
+        } else if (focus.studyMethod == StudyMethod.FOCUS_53_17 &&
+            (focus.phase == FocusPhase.RESTING || focus.phase == FocusPhase.REST_OVER)
+        ) {
+            val resting = focus.phase == FocusPhase.RESTING
+            StudyMethodChoice(
+                title = if (resting) "Break time" else "Break complete",
+                description = if (resting) "${StudyDayCalculator.formatDurationHms(focus.restRemainingMs)} remaining"
+                else "Start another block when you're ready.",
+                continueLabel = if (resting) "Skip break" else "Start next block",
+                onContinue = coordinator::skipRestAndContinue,
+                onFinish = coordinator::finishSessionAndOpenReflection
+            )
+        } else if (activeMode == FocusMode.NORMAL) {
             val isPaused = focus.phase == FocusPhase.PAUSED
             val isResting = focus.phase == FocusPhase.RESTING || focus.phase == FocusPhase.REST_OVER
             FocusRotaryChronograph(
@@ -398,7 +457,7 @@ fun FocusScreen(
                     coordinator.addTimePacket(min)
                 }
             )
-        } else {
+        } else if (activeMode == FocusMode.YOUTUBE) {
             // Spec §5 & §14: YouTube Pill tab with ONE-TAP Launch Floating Pill ONLY
             Column(
                 verticalArrangement = Arrangement.spacedBy(16.dp),

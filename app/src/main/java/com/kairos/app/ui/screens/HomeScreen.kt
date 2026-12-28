@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -52,8 +51,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
@@ -116,17 +115,7 @@ fun HomeScreen(
     }
     val todayIso = todayDate.toString()
 
-    // Daily deterministic ASCII preset cached to preferences
-    val todayPreset = remember(todayIso, state.preferences.dailyAsciiCachedDateIso, state.preferences.dailyAsciiCachedPreset) {
-        if (state.preferences.dailyAsciiCachedDateIso == todayIso &&
-            state.preferences.dailyAsciiCachedPreset.isNotBlank()
-        ) {
-            runCatching { DailyAsciiPreset.valueOf(state.preferences.dailyAsciiCachedPreset) }
-                .getOrElse { DailyAsciiPreset.forDate(todayDate) }
-        } else {
-            DailyAsciiPreset.forDate(todayDate)
-        }
-    }
+    val todayPreset = remember(todayDate) { DailyAsciiPreset.forDate(todayDate) }
 
     LaunchedEffect(todayIso, todayPreset) {
         if (state.preferences.dailyAsciiCachedDateIso != todayIso ||
@@ -249,11 +238,14 @@ fun HomeScreen(
     ) {
         val topSpace = contentPadding.calculateTopPadding() + 8.dp
         val bottomSpace = contentPadding.calculateBottomPadding() + 4.dp
-        val viewportHeight = (maxHeight - topSpace - bottomSpace).coerceAtLeast(0.dp)
+        val artworkHeight = ((maxHeight - topSpace - bottomSpace) * 0.33f).coerceIn(185.dp, 285.dp)
         val rigSize = minOf(156.dp, maxWidth * 0.44f)
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(homeScroll)
-                .padding(top = topSpace, bottom = bottomSpace).heightIn(min = viewportHeight),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = topSpace)
+                .verticalScroll(homeScroll)
+                .padding(bottom = bottomSpace),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -422,10 +414,7 @@ fun HomeScreen(
             DailyAsciiArtCanvas(
                 preset = todayPreset,
                 reducedMotion = reducedMotion || !artActive,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .height((viewportHeight * 0.33f).coerceIn(185.dp, 285.dp))
+                modifier = Modifier.height(artworkHeight)
             )
         }
     }

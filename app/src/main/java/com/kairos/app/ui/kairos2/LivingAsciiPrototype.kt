@@ -5,6 +5,8 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Paint as AndroidPaint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -21,8 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -31,45 +37,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
 import com.kairos.app.R
+import com.kairos.app.ui.theme.LocalKairosColors
 import kotlinx.coroutines.isActive
-import java.time.LocalDate
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
-import kotlin.math.min
+import kotlin.math.sqrt
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 const val ASCII_BRIGHTNESS_RAMP = " .,:;irsXA253hMHGS#9B&@"
-
-enum class DailyAsciiPreset(val displayName: String) {
-    SATURN("Saturn"),
-    EVENT_HORIZON("Event Horizon"),
-    SPIRAL_GALAXY("Spiral Galaxy"),
-    LUNAR_SURFACE("Lunar Surface"),
-    ALPINE_RANGE("Alpine Range"),
-    JELLYFISH("Jellyfish"),
-    BUTTERFLY("Butterfly"),
-    BONSAI("Bonsai"),
-    RETRO_TERMINAL("Retro Terminal"),
-    HOURGLASS("Hourglass"),
-    LIGHTHOUSE("Lighthouse"),
-    TOPOLOGY_TORUS("Topology Torus");
-
-    companion object {
-        fun forDayOfYear(epochDay: Long): DailyAsciiPreset {
-            val idx = (((epochDay * 5L) % entries.size) + entries.size).toInt() % entries.size
-            return entries[idx]
-        }
-
-        fun forDate(date: LocalDate = LocalDate.now()): DailyAsciiPreset =
-            forDayOfYear(date.toEpochDay())
-    }
-}
 
 data class AsciiCellGrid(
     val cols: Int,
@@ -263,6 +242,9 @@ fun DailyAsciiArtCanvas(
     reducedMotion: Boolean = rememberReducedMotion()
 ) {
     val grid = remember(preset) { DailyAsciiArtGenerator.getCached(preset) }
+    val colors = LocalKairosColors.current
+    val ink = if (colors.isDark) Color(0xFFE8E8E8) else colors.textPrimary
+    val accent = if (colors.isDark) Color(0xFFA4C7FF) else colors.accent
     val density = LocalDensity.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val spaceMono = remember(context) {
@@ -272,7 +254,6 @@ fun DailyAsciiArtCanvas(
         AndroidPaint().apply {
             isAntiAlias = true
             typeface = spaceMono
-            textSize = with(density) { 6.5.sp.toPx() }
             textAlign = AndroidPaint.Align.CENTER
         }
     }
@@ -303,26 +284,26 @@ fun DailyAsciiArtCanvas(
             .fillMaxWidth()
             .height(192.dp)
             .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = { offset ->
-                        touchPoint = offset
-                        tryAwaitRelease()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    touchPoint = down.position
+                    try {
+                        // Follow the touch without consuming movement from Home's scroll.
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id }
+                            if (change == null || !change.pressed) break
+                            touchPoint = change.position
+                        }
+                    } finally {
                         touchPoint = null
                     }
-                )
-            }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { touchPoint = it },
-                    onDrag = { change, _ -> touchPoint = change.position },
-                    onDragEnd = { touchPoint = null },
-                    onDragCancel = { touchPoint = null }
-                )
+                }
             }
             .semantics { contentDescription = "Daily ASCII artwork: ${preset.displayName}" }
     ) {
         val cellW = size.width / grid.cols
         val cellH = size.height / grid.rows
+        paint.textSize = minOf(6.5.sp.toPx(), cellH, cellW / 0.60f)
         val phase = (elapsedMs / 1000f) * 1.6f
         val tp = touchPoint
 
@@ -355,11 +336,7 @@ fun DailyAsciiArtCanvas(
                     val idleOpacity = if (reducedMotion) 0.96f else 0.90f + 0.10f * sin(phase * 1.2f + r * 0.25f)
                     val alpha = (intensity * idleOpacity * 255f).roundToInt().coerceIn(32, 245)
                     val isAccent = intensity > 0.78f
-                    paint.color = if (isAccent) {
-                        android.graphics.Color.argb(alpha, 164, 199, 255)
-                    } else {
-                        android.graphics.Color.argb(alpha, 232, 232, 232)
-                    }
+                    paint.color = (if (isAccent) accent else ink).copy(alpha = alpha / 255f).toArgb()
                     canvas.nativeCanvas.drawText(ch.toString(), px, py, paint)
                 }
             }
@@ -401,7 +378,7 @@ private fun buildHelloThereMask(typeface: Typeface, cols: Int = 64, rows: Int = 
 private const val LIVING_GLYPHS = ".:;+=*#%@01"
 
 /**
- * Spec §3.1: V7.4 Living ASCII "Hello / there." sand-and-glue greeting.
+ * Spec Â§3.1: V7.4 Living ASCII "Hello / there." sand-and-glue greeting.
  * Vertical falling ASCII tiles adhere to the greeting stencil while excess falls away.
  */
 @Composable

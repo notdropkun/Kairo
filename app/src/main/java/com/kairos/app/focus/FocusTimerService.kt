@@ -43,6 +43,7 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.kairos.app.KairosApplication
 import com.kairos.app.MainActivity
+import com.kairos.app.notifications.StudyReminderScheduler
 import com.kairos.app.R
 import com.kairos.app.data.local.FocusMode
 import com.kairos.app.data.preferences.UserPreferences
@@ -93,8 +94,15 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
 
         when (intent?.action) {
             ACTION_PAUSE -> coordinator.pauseFocus()
-            ACTION_RESUME -> coordinator.resumeFocus()
+            ACTION_RESUME -> {
+                val state = coordinator.state.value
+                if (state.studyMethod == StudyMethod.FOCUS_53_17 &&
+                    (state.phase == FocusPhase.RESTING || state.phase == FocusPhase.REST_OVER)
+                ) coordinator.skipRestAndContinue()
+                else coordinator.resumeFocus()
+            }
             ACTION_FINISH -> coordinator.finishSessionAndOpenReflection()
+            ACTION_FINISH_STARTER -> coordinator.finishFiveMinuteStart()
             ACTION_STOP -> {
                 removeOverlays()
                 stopForeground(STOP_FOREGROUND_REMOVE)
@@ -142,7 +150,15 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
         val coordinator = container.focusCoordinator
 
         lifecycleScope.launch {
+            var previousPhase = FocusPhase.IDLE
             coordinator.state.collect { state ->
+                if (previousPhase == FocusPhase.STARTER_COMPLETE && state.phase != FocusPhase.STARTER_COMPLETE) {
+                    notificationManager.cancel(STARTER_ALERT_NOTIF_ID)
+                }
+                if ((previousPhase == FocusPhase.RESTING || previousPhase == FocusPhase.REST_OVER) &&
+                    state.phase != FocusPhase.RESTING && state.phase != FocusPhase.REST_OVER
+                ) notificationManager.cancel(LONG_FOCUS_ALERT_NOTIF_ID)
+                previousPhase = state.phase
                 if (state.phase == FocusPhase.IDLE || state.phase == FocusPhase.REFLECTION_PENDING) {
                     removeOverlays()
                     if (state.phase == FocusPhase.IDLE) {
@@ -163,7 +179,8 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
                 }
 
                 if (Settings.canDrawOverlays(this@FocusTimerService)) {
-                    val showRestOverlay = state.phase == FocusPhase.RESTING || state.phase == FocusPhase.REST_OVER
+                    val showRestOverlay = state.studyMethod == StudyMethod.CUSTOM &&
+                        (state.phase == FocusPhase.RESTING || state.phase == FocusPhase.REST_OVER)
                     if (showRestOverlay) {
                         removePillOverlay()
                         ensureRestOverlay()
@@ -185,11 +202,19 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
                     FocusHapticEvent.BlockCompleteRestStart -> {
                         requestTransientAudioFocusPause()
                         vibratePulse(longArrayOf(0, 45, 65, 45, 65, 45, 65, 45, 65, 45))
-                        postMilestoneAlert("Rest time", "Step back for a 10-minute reset.")
+                        if (coordinator.state.value.studyMethod == StudyMethod.FOCUS_53_17) {
+                            postMilestoneAlert("Time for a break", "Take a 17-minute break.", LONG_FOCUS_ALERT_NOTIF_ID)
+                        } else postMilestoneAlert("Rest time", "Step back for a 10-minute reset.")
+                    }
+                    FocusHapticEvent.StarterComplete -> {
+                        vibratePulse(longArrayOf(0, 90, 60, 90))
+                        postMilestoneAlert("Five minutes done", "Keep studying or finish for now.", STARTER_ALERT_NOTIF_ID)
                     }
                     FocusHapticEvent.RestComplete -> {
                         vibratePulse(longArrayOf(0, 45, 65, 45, 65, 45, 65, 45, 65, 45))
-                        postMilestoneAlert("Rest complete", "Continue your lecture when ready.")
+                        if (coordinator.state.value.studyMethod == StudyMethod.FOCUS_53_17) {
+                            postMilestoneAlert("Break complete", "Start another focus block when you're ready.", LONG_FOCUS_ALERT_NOTIF_ID)
+                        } else postMilestoneAlert("Rest complete", "Continue your lecture when ready.")
                     }
                     FocusHapticEvent.StillStudyingCheckIn -> {
                         vibratePulse(longArrayOf(0, 90, 60, 90))
@@ -371,10 +396,14 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
     }
 
     private fun buildFocusNotification(state: FocusRuntimeState): Notification {
+        val starterComplete = state.phase == FocusPhase.STARTER_COMPLETE
+        val longBreak = state.studyMethod == StudyMethod.FOCUS_53_17 &&
+            (state.phase == FocusPhase.RESTING || state.phase == FocusPhase.REST_OVER)
         val openAppIntent = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            if (state.studyMethod == StudyMethod.CUSTOM) Intent(this, MainActivity::class.java)
+            else StudyReminderScheduler.openStudyMethods(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
@@ -390,11 +419,14 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
         val finishActionIntent = PendingIntent.getService(
             this,
             2,
-            Intent(this, FocusTimerService::class.java).apply { action = ACTION_FINISH },
+            Intent(this, FocusTimerService::class.java).apply {
+                action = if (starterComplete) ACTION_FINISH_STARTER else ACTION_FINISH
+            },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         val title = when (state.phase) {
+            FocusPhase.STARTER_COMPLETE -> "Five minutes done"
             FocusPhase.ARMED_WAIT_LECTURE -> "Pick a lecture in YouTube"
             FocusPhase.RESTING -> "Rest • ${StudyDayCalculator.formatDurationHms(state.restRemainingMs)}"
             FocusPhase.REST_OVER -> "Rest complete — Ready to continue"
@@ -404,6 +436,8 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
         }
 
         val subtitle = when {
+            starterComplete -> "Keep studying or finish for now."
+            longBreak -> if (state.phase == FocusPhase.RESTING) "Break time" else "Start another block when you're ready."
             state.phase == FocusPhase.ARMED_WAIT_LECTURE ->
                 "Timer starts automatically when lecture plays"
             state.mode == FocusMode.YOUTUBE && state.currentLecture != null ->
@@ -422,8 +456,13 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
-            .addAction(0, if (isRunning) "Pause" else "Resume", toggleActionIntent)
-            .addAction(0, "Finish", finishActionIntent)
+            .addAction(0, when {
+                starterComplete -> "Keep studying"
+                longBreak -> "Start next block"
+                isRunning -> "Pause"
+                else -> "Resume"
+            }, toggleActionIntent)
+            .addAction(0, if (starterComplete) "Finish for now" else "Finish", finishActionIntent)
 
         if (isRunning && state.phase != FocusPhase.RESTING) {
             if (state.useStopwatch) {
@@ -443,11 +482,12 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
         return builder.build()
     }
 
-    private fun postMilestoneAlert(title: String, body: String) {
+    private fun postMilestoneAlert(title: String, body: String, alertId: Int = ALERT_NOTIF_ID) {
         val openIntent = PendingIntent.getActivity(
             this,
             3,
-            Intent(this, MainActivity::class.java),
+            if (alertId == ALERT_NOTIF_ID) Intent(this, MainActivity::class.java)
+            else StudyReminderScheduler.openStudyMethods(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val alert = NotificationCompat.Builder(this, CHANNEL_ALERTS)
@@ -458,7 +498,11 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
-        notificationManager.notify(ALERT_NOTIF_ID, alert)
+        try {
+            notificationManager.notify(alertId, alert)
+        } catch (_: SecurityException) {
+            // Notification permission may have been revoked while running.
+        }
     }
 
     private fun createNotificationChannels() {
@@ -523,11 +567,14 @@ class FocusTimerService : LifecycleService(), ViewModelStoreOwner, SavedStateReg
         const val ACTION_PAUSE = "com.kairos.app.action.PAUSE"
         const val ACTION_RESUME = "com.kairos.app.action.RESUME"
         const val ACTION_FINISH = "com.kairos.app.action.FINISH"
+        private const val ACTION_FINISH_STARTER = "com.kairos.app.action.FINISH_STARTER"
 
         private const val CHANNEL_FOCUS = "kairos_focus_channel"
         private const val CHANNEL_ALERTS = "kairos_alerts_channel"
         private const val NOTIF_ID = 4101
         private const val ALERT_NOTIF_ID = 4102
+        private const val STARTER_ALERT_NOTIF_ID = 4106
+        private const val LONG_FOCUS_ALERT_NOTIF_ID = 4107
     }
 }
 

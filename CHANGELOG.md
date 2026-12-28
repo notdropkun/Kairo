@@ -2,6 +2,16 @@
 
 All notable releases of **Kairo** are documented here.
 
+## [1.3.0] — 2026-12-28
+
+### Added
+- **Study presets:** Start with five minutes and decide whether to keep studying when the timer ends, or run a 53-minute study session followed by a 17-minute break.
+- **Daily study reminder:** Choose when Kairo reminds you to start a five-minute session.
+
+### Changed
+- **Home artwork:** Restored the shaded daily ASCII scenes beneath the translucent dock. The artwork scrolls with the study cards.
+- **Calendar:** Date highlights, Today, and event bars share rounded corners, with clearer labels in the month grid.
+
 ## [1.2.1] — 2026-12-26
 
 ### Changed

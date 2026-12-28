@@ -93,6 +93,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -157,6 +158,8 @@ private data class DayColorMarkers(
     val winner: Color? = null
 )
 
+private val CalendarGridItemShape = RoundedCornerShape(5.dp)
+
 private data class AgendaEntry(
     val key: String,
     val startMs: Long,
@@ -215,6 +218,8 @@ fun CalendarScreen(
     val colors = LocalKairosColors.current
     val haptic = LocalHapticFeedback.current
     val reducedMotion = rememberReducedMotion()
+    val eventLineHeight = 12.sp
+    val eventRowHeight = maxOf(17.dp, with(LocalDensity.current) { eventLineHeight.toDp() } + 4.dp)
     val zone = ZoneId.systemDefault()
     val monthFormatter = remember { DateTimeFormatter.ofPattern("MMMM yyyy") }
     val dayTitleFormatter = remember { DateTimeFormatter.ofPattern("EEE, MMM dd") }
@@ -401,7 +406,6 @@ fun CalendarScreen(
             }
         }
 
-        // Swipeable Apple Translucent Month Grid with Color Ribbon Event Indicators (no boring dots!)
         item(key = "month_grid", contentType = "calendar_grid") {
             var swipeAccum by remember { mutableFloatStateOf(0f) }
 
@@ -472,9 +476,9 @@ fun CalendarScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(CalendarGridItemShape)
                                     .background(colors.accentSoft)
-                                    .border(1.dp, colors.accent.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                                    .border(1.dp, colors.accent.copy(alpha = 0.45f), CalendarGridItemShape)
                                     .clickable {
                                         monthNavDirection = if (state.visibleMonth > currentCivilMonth) -1 else 1
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -532,20 +536,18 @@ fun CalendarScreen(
                         }
                         (0 until totalCells step 7).map { rowStart ->
                             val weekStart = gridStart.plusDays(rowStart.toLong())
-                            val weekEnd = weekStart.plusDays(6)
                             val ribbons = CalendarRibbonLayout.layout(
                                 weekStart, ribbonEvents, 4, gridStart, gridEnd
                             )
                             val weekDates = (0 until 7).map { offset -> weekStart.plusDays(offset.toLong()) }
-                            Triple(weekStart to weekEnd, weekDates, ribbons)
+                            Triple(weekStart, weekDates, ribbons)
                         }
                     }
                     val weekLineColor = if (colors.isDark) Color.White.copy(alpha = 0.11f) else colors.border.copy(alpha = 0.45f)
                     val colLineColor = if (colors.isDark) Color.White.copy(alpha = 0.08f) else colors.border.copy(alpha = 0.30f)
                     val ribbonBaseBg = if (colors.isDark) Color(0xFF131722) else colors.surface
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        weekData.forEach { (bounds, weekDates, ribbons) ->
-                            val (weekStart, weekEnd) = bounds
+                        weekData.forEach { (weekStart, weekDates, ribbons) ->
                             val nonEmptyLanes = ribbons.lanes.filter { it.isNotEmpty() }
                             val hasOverflow = ribbons.overflowByColumn.any { it > 0 }
                             val minRowHeight = if (nonEmptyLanes.isEmpty() && !hasOverflow) 38.dp else 44.dp
@@ -556,17 +558,6 @@ fun CalendarScreen(
                                     .drawBehind {
                                         val strokePx = 0.7.dp.toPx()
                                         val colW = size.width / 7f
-                                        weekDates.forEachIndexed { colIdx, d ->
-                                            val isSel = d == state.selectedDate
-                                            val isTdy = d == civilToday
-                                            if (isSel || isTdy) {
-                                                drawRect(
-                                                    color = colors.accent.copy(alpha = if (isSel) 0.09f else 0.05f),
-                                                    topLeft = Offset(colIdx * colW, 0f),
-                                                    size = Size(colW, size.height)
-                                                )
-                                            }
-                                        }
                                         // Top horizontal divider cleanly separating header and every week row
                                         drawLine(
                                             color = weekLineColor,
@@ -622,7 +613,7 @@ fun CalendarScreen(
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .height(17.dp),
+                                                .height(eventRowHeight),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (lane.isNotEmpty()) {
@@ -644,16 +635,6 @@ fun CalendarScreen(
                                                                 )
                                                             }
                                                         }
-                                                        val continuesLeft = entry.startDate < weekStart
-                                                        val continuesRight = entry.endDate > weekEnd
-                                                        val startRadius = if (continuesLeft) 0.dp else 4.dp
-                                                        val endRadius = if (continuesRight) 0.dp else 4.dp
-                                                        val ribbonShape = RoundedCornerShape(
-                                                            topStart = startRadius,
-                                                            bottomStart = startRadius,
-                                                            topEnd = endRadius,
-                                                            bottomEnd = endRadius
-                                                        )
                                                         val pillFill = entry.color
                                                             .copy(alpha = if (colors.isDark) 0.72f else 0.85f)
                                                             .compositeOver(ribbonBaseBg)
@@ -663,13 +644,8 @@ fun CalendarScreen(
                                                             modifier = Modifier
                                                                 .weight((segment.lastColumn - segment.firstColumn + 1).toFloat())
                                                                 .fillMaxHeight()
-                                                                .padding(
-                                                                    start = if (continuesLeft) 0.dp else 1.5.dp,
-                                                                    end = if (continuesRight) 0.dp else 1.5.dp,
-                                                                    top = 1.dp,
-                                                                    bottom = 1.dp
-                                                                )
-                                                                .clip(ribbonShape)
+                                                                .padding(horizontal = 1.5.dp, vertical = 1.dp)
+                                                                .clip(CalendarGridItemShape)
                                                                 .background(pillFill)
                                                                 .clickable {
                                                                     if (YearMonth.from(targetDate) != month) onSelectMonth(YearMonth.from(targetDate))
@@ -680,11 +656,12 @@ fun CalendarScreen(
                                                                 text = entry.title,
                                                                 color = Color(0xFFF6F8FC),
                                                                 fontSize = 10.sp,
+                                                                lineHeight = eventLineHeight,
                                                                 fontWeight = FontWeight.Medium,
                                                                 letterSpacing = (-0.2).sp,
                                                                 maxLines = 1,
                                                                 softWrap = false,
-                                                                overflow = TextOverflow.Clip,
+                                                                overflow = TextOverflow.Ellipsis,
                                                                 modifier = Modifier.padding(horizontal = 3.dp)
                                                             )
                                                         }
@@ -1114,12 +1091,12 @@ private fun CalendarDayCell(
                     scaleX = cellScale
                     scaleY = cellScale
                 }
-                .clip(CircleShape)
+                .clip(CalendarGridItemShape)
                 .background(badgeBg)
                 .border(
                     width = if (isSelected) 1.1.dp else 0.dp,
                     color = badgeBorder,
-                    shape = CircleShape
+                    shape = CalendarGridItemShape
                 )
         ) {
             Text(

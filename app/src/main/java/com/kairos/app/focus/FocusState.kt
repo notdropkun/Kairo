@@ -9,6 +9,7 @@ enum class FocusPhase {
     IDLE,
     ARMED_WAIT_LECTURE,
     FOCUSING,
+    STARTER_COMPLETE,
     YOUTUBE_PAUSED_PROMPT,
     WAITING_SOLVING,
     STILL_STUDYING_CHECKIN,
@@ -16,6 +17,12 @@ enum class FocusPhase {
     RESTING,
     REST_OVER,
     REFLECTION_PENDING
+}
+
+enum class StudyMethod(val focusMinutes: Int? = null, val breakMinutes: Int? = null) {
+    CUSTOM,
+    FIVE_MINUTE_START(focusMinutes = 5),
+    FOCUS_53_17(focusMinutes = 53, breakMinutes = 17)
 }
 
 data class ActiveLectureInfo(
@@ -47,6 +54,7 @@ data class FocusRuntimeState(
     val mode: FocusMode = FocusMode.NORMAL,
     val manualLecture: Boolean = false,
     val useStopwatch: Boolean = false,
+    val studyMethod: StudyMethod = StudyMethod.CUSTOM,
     val subjectPaperId: String? = null,
     val subjectName: String = "General Study",
     val topicId: String? = null,
@@ -68,7 +76,7 @@ data class FocusRuntimeState(
         get() = (targetBlockMs - blockElapsedMs).coerceAtLeast(0L)
 
     val canAddTimePacket: Boolean
-        get() = !useStopwatch && extensionsUsedMin < 10
+        get() = studyMethod == StudyMethod.CUSTOM && !useStopwatch && extensionsUsedMin < 10
 
     val remainingPacketAllowanceMin: Int
         get() = (10 - extensionsUsedMin).coerceAtLeast(0)

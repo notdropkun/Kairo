@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalTime
 import java.util.UUID
 
 private val Context.dataStore by preferencesDataStore(name = "kairos_prefs")
@@ -92,6 +93,7 @@ data class UserPreferences(
     val revisionRemindersEnabled: Boolean = false,
     val examRemindersEnabled: Boolean = true,
     val inactivityReminderEnabled: Boolean = true,
+    val studyReminderTime: LocalTime? = null,
     val lastForegroundOpenDateIso: String = "",
     val lastInactivityEpisodeDateIso: String = "",
     val studyDayCutoffHour: Int = 4,          // 4:00 AM midnight-safe boundary
@@ -140,6 +142,7 @@ class UserPreferencesRepository(
         val EXAM_REMINDERS_ENABLED = booleanPreferencesKey("exam_reminders_enabled")
         val REVISION_REMINDERS_ENABLED = booleanPreferencesKey("revision_reminders_enabled")
         val INACTIVITY_REMINDER_ENABLED = booleanPreferencesKey("inactivity_reminder_enabled")
+        val STUDY_REMINDER_MINUTE = intPreferencesKey("study_reminder_minute")
         val LAST_FOREGROUND_OPEN_DATE_ISO = stringPreferencesKey("last_foreground_open_date_iso")
         val LAST_INACTIVITY_EPISODE_DATE_ISO = stringPreferencesKey("last_inactivity_episode_date_iso")
         val CUTOFF_HOUR = intPreferencesKey("cutoff_hour")
@@ -205,6 +208,8 @@ class UserPreferencesRepository(
         examRemindersEnabled = prefs[Keys.EXAM_REMINDERS_ENABLED] ?: true,
         revisionRemindersEnabled = prefs[Keys.REVISION_REMINDERS_ENABLED] ?: false,
         inactivityReminderEnabled = prefs[Keys.INACTIVITY_REMINDER_ENABLED] ?: true,
+        studyReminderTime = prefs[Keys.STUDY_REMINDER_MINUTE]?.takeIf { it in 0..1439 }
+            ?.let { LocalTime.of(it / 60, it % 60) },
         lastForegroundOpenDateIso = prefs[Keys.LAST_FOREGROUND_OPEN_DATE_ISO] ?: "",
         lastInactivityEpisodeDateIso = prefs[Keys.LAST_INACTIVITY_EPISODE_DATE_ISO] ?: "",
         studyDayCutoffHour = (prefs[Keys.CUTOFF_HOUR] ?: 4).coerceIn(0, 23),
@@ -367,6 +372,13 @@ class UserPreferencesRepository(
 
     suspend fun setInactivityReminderEnabled(enabled: Boolean) {
         store.edit { it[Keys.INACTIVITY_REMINDER_ENABLED] = enabled }
+    }
+
+    suspend fun setStudyReminderTime(time: LocalTime?) {
+        store.edit { prefs ->
+            if (time == null) prefs.remove(Keys.STUDY_REMINDER_MINUTE)
+            else prefs[Keys.STUDY_REMINDER_MINUTE] = time.hour * 60 + time.minute
+        }
     }
 
     suspend fun recordForegroundOpenDate(dateIso: String) {

@@ -431,6 +431,7 @@ class QuickNormalFocusWidgetProvider : AppWidgetProvider() {
             val liveLabel = when (focus.phase) {
                 FocusPhase.ARMED_WAIT_LECTURE -> "Armed"
                 FocusPhase.PAUSED, FocusPhase.YOUTUBE_PAUSED_PROMPT -> "Paused"
+                FocusPhase.STARTER_COMPLETE -> "Five minutes done"
                 FocusPhase.FOCUSING, FocusPhase.WAITING_SOLVING, FocusPhase.STILL_STUDYING_CHECKIN -> "Running"
                 FocusPhase.RESTING, FocusPhase.REST_OVER -> "On break"
                 else -> null
